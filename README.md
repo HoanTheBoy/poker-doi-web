@@ -4,15 +4,16 @@ Bàn poker Texas Hold'em cho 2 đến 4 người, chơi bằng chip ảo (không
 
 Chơi ngay: https://hoantheboy.github.io/poker-doi-web/
 
-## Chơi trên hai điện thoại (không cần tài khoản)
+## Chơi trên nhiều điện thoại, tối đa 4 người (không cần tài khoản)
 
 1. Người thứ nhất mở trang, nhập tên, bấm **Tạo bàn mới**, rồi bấm **Gửi link mời** để gửi link qua Zalo, Messenger…
 2. Người thứ hai mở link đó. Trang tự tạo **mã trả lời**, bấm **Gửi mã trả lời** để gửi lại.
 3. Người thứ nhất dán mã trả lời vào ô và bấm **Kết nối**. Hai máy vào bàn, bấm **Chia bài** là chơi.
+4. Muốn thêm người: chủ bàn về sảnh, bấm **Mời thêm người** và làm lại bước 1 đến 3 với người mới (tối đa 4 người). Người mới vào từ ván sau, người cũ giữ nguyên chip.
 
-Hai máy nối thẳng với nhau bằng WebRTC, không qua máy chủ nào của trang. Chỉ có máy STUN công cộng của Google (`stun.l.google.com`) được hỏi để mỗi máy biết địa chỉ mạng của mình; nó thấy địa chỉ IP, không thấy ván bài.
+Mỗi máy khách nối thẳng với máy chủ bàn bằng WebRTC, không qua máy chủ nào của trang. Chỉ có máy STUN công cộng của Google (`stun.l.google.com`) được hỏi để mỗi máy biết địa chỉ mạng của mình; nó thấy địa chỉ IP, không thấy ván bài.
 
-- Máy người tạo bàn giữ ván thật và chỉ gửi cho người kia những gì họ được thấy: không có bộ bài, bài của chủ bàn úp cho tới khi lật bài.
+- Máy người tạo bàn giữ ván thật và chỉ gửi cho mỗi người những gì họ được thấy: không có bộ bài, bài của người khác úp cho tới khi lật bài.
 - Cùng một mạng Wi-Fi thì nối được chắc chắn nhất. Qua 4G, một số nhà mạng chặn kiểu nối thẳng này nên có lúc không nối được.
 - Nếu link mời mở trong trình duyệt của ứng dụng chat không chạy, hãy mở bằng Safari hoặc Chrome.
 - Mất kết nối thì người tạo bàn bấm **Tạo bàn mới** lần nữa: ván đang chơi được giữ nguyên.
