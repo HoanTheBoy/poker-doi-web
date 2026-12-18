@@ -1,0 +1,286 @@
+// Poker Đôi: the glass controls of the table, mounted into the static page.
+// The page (index.html) keeps the game; it calls window.GlassUI with plain data and callbacks,
+// and these components draw them with Liquid Glass UI (installed as is in components/liquid-glass).
+import './styles.css'
+
+import { useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
+import { createRoot, type Root } from 'react-dom/client'
+import { HugeiconsIcon } from '@hugeicons/react'
+import { BulbIcon, Home01Icon, LeftToRightListNumberIcon, MoreHorizontalIcon, RefreshIcon, SmileIcon } from '@hugeicons/core-free-icons'
+
+import { GlassButton, GlassTabs } from './components/liquid-glass'
+import { GlassPopover, GlassPopoverClose, GlassPopoverContent, GlassPopoverDescription, GlassPopoverTitle, GlassPopoverTrigger } from './components/liquid-glass/glass-popover'
+import { GlassDropdownMenu, GlassDropdownMenuContent, GlassDropdownMenuItem, GlassDropdownMenuTrigger } from './components/liquid-glass/glass-dropdown-menu'
+import { RangeSlider } from './components/liquid-glass/controls/RangeSlider'
+import { Switch } from './components/liquid-glass/controls/Switch'
+
+/* ---------- Data the page hands over ---------- */
+
+type Raise = { title: string; min: number; max: number; start: number; quick: [string, number][]; onConfirm: (to: number) => void }
+type Act = { key: 'fold' | 'check' | 'call' | 'raise'; label: string; suggest: boolean; onPress?: () => void; raise?: Raise }
+type Coach = {
+  computing?: boolean
+  handText?: string
+  equity?: number
+  equityText?: string
+  draw?: string
+  suggestion?: string
+  reason?: string
+  waiting?: boolean
+  review?: string
+  moves: [string, string][]
+}
+type Toolbar = {
+  coach: Coach | null
+  hints: boolean
+  onHints: (on: boolean) => void
+  emotes: string[] | null
+  onEmote: (e: string) => void
+  log: string[] | null
+  onLobby: () => void
+  onReset: () => void
+}
+
+/* ---------- Mounting ---------- */
+
+const roots = new Map<Element, Root>()
+function mount(el: Element | null, node: ReactNode) {
+  if (!el) return
+  let root = roots.get(el)
+  if (!root) {
+    root = createRoot(el)
+    roots.set(el, root)
+  }
+  const r = root
+  // Synchronous, so the page can read the new buttons right after it changes the game.
+  flushSync(() => r.render(node))
+}
+
+/* ---------- Actions: fold, check or call, bet or raise ---------- */
+
+const TONE: Record<Act['key'], string> = {
+  fold: 'bg-stone-100 text-stone-800 border border-black/10',
+  check: 'bg-emerald-600 text-white',
+  call: 'bg-emerald-600 text-white',
+  raise: 'bg-amber-400 text-amber-950',
+}
+const RING = 'suggest outline-3 outline-offset-3 outline-amber-300'
+
+function Actions({ acts }: { acts: Act[] }) {
+  return (
+    <>
+      {acts.map((a) =>
+        a.raise ? (
+          <RaiseButton key={a.key} act={a} raise={a.raise} />
+        ) : (
+          <GlassButton key={a.key} material="tinted" size="lg" onClick={a.onPress} className={`w-full font-semibold ${TONE[a.key]} ${a.suggest ? RING : ''}`}>
+            {a.label}
+          </GlassButton>
+        ),
+      )}
+    </>
+  )
+}
+
+function RaiseButton({ act, raise }: { act: Act; raise: Raise }) {
+  const [to, setTo] = useState(raise.start)
+  const clamp = (v: number) => Math.max(raise.min, Math.min(raise.max, Math.round(v)))
+  return (
+    <GlassPopover onOpenChange={(open) => open && setTo(clamp(raise.start))}>
+      <GlassPopoverTrigger className={`w-full bg-amber-400! text-amber-950! border-amber-500/40! font-semibold ${act.suggest ? RING : ''}`}>{act.label}</GlassPopoverTrigger>
+      <GlassPopoverContent over="edge" side="top" align="end" className="w-80">
+        <div id="raisebox" className="flex flex-col gap-3">
+          <GlassPopoverTitle className="text-[17px] font-semibold">{raise.title}</GlassPopoverTitle>
+          <GlassPopoverDescription className="text-[14px] opacity-75">Kéo để chọn số chip, hoặc bấm chọn nhanh.</GlassPopoverDescription>
+          <RangeSlider label="Số chip" value={to} onChange={(v) => setTo(clamp(v))} min={raise.min} max={raise.max} step={1} color="#e0a31b" />
+          <p id="raise-val" className="m-0 text-[14px] font-semibold">
+            {to === raise.max ? `${to} chip (tất tay)` : `${to} chip`}
+          </p>
+          <div className="grid grid-cols-4 gap-1.5">
+            {raise.quick.map(([label, v]) => (
+              <button key={label} type="button" onClick={() => setTo(clamp(v))} className="h-9 rounded-full bg-black/[0.06] px-1 text-[13px] font-semibold dark:bg-white/10">
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <GlassPopoverClose>Thôi</GlassPopoverClose>
+            <GlassPopoverClose variant="solid" onClick={() => raise.onConfirm(to)}>
+              Xác nhận
+            </GlassPopoverClose>
+          </div>
+        </div>
+      </GlassPopoverContent>
+    </GlassPopover>
+  )
+}
+
+/* ---------- The row under the table: hints, emotes, the hand's story, more ---------- */
+
+const TOOL = 'bg-white/70! text-emerald-950! border-white/40!'
+
+function Meter({ value, text }: { value: number; text: string }) {
+  return (
+    <div role="img" aria-label={'Khả năng thắng ' + text} className="h-2.5 overflow-hidden rounded-full bg-black/10 dark:bg-white/15">
+      <i className="block h-full rounded-full bg-[linear-gradient(90deg,#d9534f,#f2c14e_50%,#2f9e63)]" style={{ width: Math.round(value * 100) + '%' }} />
+    </div>
+  )
+}
+
+function CoachBody({ c }: { c: Coach }) {
+  if (c.review) return <p className="m-0">{c.review}</p>
+  if (c.computing) return <p className="m-0 opacity-70">Đang tính…</p>
+  return (
+    <>
+      <p className="m-0 font-semibold">Bài của bạn: {c.handText}</p>
+      {c.equity != null && (
+        <div className="flex flex-col gap-1">
+          <Meter value={c.equity} text={c.equityText ?? ''} />
+          <p className="m-0 text-[13px] opacity-75">Khả năng thắng ước tính: {c.equityText} (so với một tay bài bất kỳ)</p>
+        </div>
+      )}
+      {c.draw && <p className="m-0 text-[14px]">{c.draw}</p>}
+      {c.suggestion ? (
+        <div className="rounded-2xl bg-amber-300/25 px-3 py-2">
+          <p className="m-0 font-semibold">Gợi ý: {c.suggestion}</p>
+          {c.reason && <p className="m-0 text-[14px]">{c.reason}</p>}
+        </div>
+      ) : (
+        c.waiting && <p className="m-0 text-[14px] opacity-75">Gợi ý nước đi sẽ hiện khi tới lượt bạn.</p>
+      )}
+    </>
+  )
+}
+
+function Tools({ t }: { t: Toolbar }) {
+  return (
+    <>
+      {t.coach && (
+        <GlassPopover>
+          <GlassPopoverTrigger className={TOOL}>
+            <HugeiconsIcon icon={BulbIcon} />
+            Gợi ý
+          </GlassPopoverTrigger>
+          <GlassPopoverContent over="edge" side="top" align="start" className="w-[22rem]">
+            <div className="flex max-h-[min(70vh,34rem)] min-h-0 flex-col gap-3 overflow-y-auto" id="coach">
+              <GlassPopoverTitle className="text-[17px] font-semibold">Gợi ý cho bạn</GlassPopoverTitle>
+              <CoachBody c={t.coach} />
+              {t.coach.moves.length > 0 && (
+                <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-[14px]">
+                  {t.coach.moves.map(([name, what]) => (
+                    <div key={name} className="contents">
+                      <dt className="font-semibold">{name}</dt>
+                      <dd className="m-0 opacity-80">{what}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              <Switch label="Tô viền nút nên đi" checked={t.hints} onChange={t.onHints} size="sm" color="#1f7a52" />
+              <GlassPopoverClose>Đóng</GlassPopoverClose>
+            </div>
+          </GlassPopoverContent>
+        </GlassPopover>
+      )}
+      {t.emotes && (
+        <GlassPopover>
+          <GlassPopoverTrigger aria-label="Biểu cảm" className={`w-12 px-0! ${TOOL}`}>
+            <HugeiconsIcon icon={SmileIcon} />
+          </GlassPopoverTrigger>
+          <GlassPopoverContent over="edge" side="top" className="w-60">
+            <GlassPopoverTitle className="mb-2 text-[15px] font-semibold">Gửi biểu cảm</GlassPopoverTitle>
+            <div className="grid grid-cols-3 gap-1.5">
+              {t.emotes.map((e) => (
+                <GlassPopoverClose key={e} aria-label={'Gửi biểu cảm ' + e} className="text-[24px]" onClick={() => t.onEmote(e)}>
+                  {e}
+                </GlassPopoverClose>
+              ))}
+            </div>
+          </GlassPopoverContent>
+        </GlassPopover>
+      )}
+      {t.log && (
+        <GlassPopover>
+          <GlassPopoverTrigger aria-label="Diễn biến ván này" className={`w-12 px-0! ${TOOL}`}>
+            <HugeiconsIcon icon={LeftToRightListNumberIcon} />
+          </GlassPopoverTrigger>
+          <GlassPopoverContent over="edge" side="top" align="end" className="w-72">
+            <GlassPopoverTitle className="mb-2 text-[15px] font-semibold">Diễn biến ván này</GlassPopoverTitle>
+            {t.log.length ? (
+              <ol id="log" className="m-0 flex max-h-60 min-h-0 list-decimal flex-col gap-0.5 overflow-y-auto pl-5 text-[14px]">
+                {t.log.map((l, i) => (
+                  <li key={i}>{l}</li>
+                ))}
+              </ol>
+            ) : (
+              <p className="m-0 text-[14px] opacity-75">Chưa có nước đi nào.</p>
+            )}
+          </GlassPopoverContent>
+        </GlassPopover>
+      )}
+      <GlassDropdownMenu>
+        <GlassDropdownMenuTrigger aria-label="Thêm" className={`h-12 w-12 ${TOOL}`}>
+          <HugeiconsIcon icon={MoreHorizontalIcon} />
+        </GlassDropdownMenuTrigger>
+        <GlassDropdownMenuContent side="top" align="end">
+          <GlassDropdownMenuItem onSelect={t.onLobby}>
+            <HugeiconsIcon icon={Home01Icon} />
+            Về sảnh
+          </GlassDropdownMenuItem>
+          <GlassDropdownMenuItem onSelect={t.onReset}>
+            <HugeiconsIcon icon={RefreshIcon} />
+            Chơi lại từ đầu
+          </GlassDropdownMenuItem>
+        </GlassDropdownMenuContent>
+      </GlassDropdownMenu>
+    </>
+  )
+}
+
+/* ---------- The page's API ---------- */
+
+type Tab = 'play' | 'rules'
+
+const GlassUI = {
+  ready: true,
+  actions(el: Element | null, acts: Act[]) {
+    mount(el, <Actions acts={acts} />)
+  },
+  deal(el: Element | null, label: string | null, onPress: () => void) {
+    mount(
+      el,
+      label ? (
+        <GlassButton material="tinted" size="lg" onClick={onPress} className="w-full bg-amber-400 font-semibold text-amber-950">
+          {label}
+        </GlassButton>
+      ) : null,
+    )
+  },
+  tools(el: Element | null, t: Toolbar | null) {
+    mount(el, t ? <Tools t={t} /> : null)
+  },
+  nav(el: Element | null, value: Tab, onChange: (v: Tab) => void) {
+    mount(
+      el,
+      <GlassTabs<Tab>
+        aria-label="Trang"
+        value={value}
+        onValueChange={onChange}
+        size="md"
+        className="bg-white/85!"
+        highlightClassName="bg-amber-300"
+        options={[
+          { value: 'play', label: 'Bàn chơi' },
+          { value: 'rules', label: 'Học luật' },
+        ]}
+      />,
+    )
+  },
+}
+
+declare global {
+  interface Window {
+    GlassUI?: typeof GlassUI
+  }
+}
+window.GlassUI = GlassUI

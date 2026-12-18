@@ -1,0 +1,8 @@
+@import 'tailwindcss';
+
+/* The page's own CSS sits in the `base` layer (see index.html), so these utilities win on the glass controls. */
+@source './';
+
+@theme {
+  --font-sans: 'Be Vietnam Pro', ui-sans-serif, system-ui, sans-serif;
+}

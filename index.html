@@ -7,37 +7,36 @@
 <meta name="claude:search" content="Poker Đôi là bàn poker Texas Hold'em cho hai người chơi bằng chip ảo, giao diện tiếng Việt trên nền bàn nỉ xanh. Có thể chơi trên hai điện thoại, chuyền chung một máy hoặc luyện với máy. Người mới có bảng thứ tự tay bài, hướng dẫn luật từng bước, gợi ý nước đi và khả năng thắng ước tính.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="glass/glass.css">
 <style>
+@layer base{
 :root{color-scheme:light dark;
  --felt:light-dark(#0f6b45,#0a3f2a);--felt2:light-dark(#0b5536,#072c1d);--rim:light-dark(#5b3418,#3a2110);
  --paper:light-dark(#fffdf7,#1d2420);--ink:light-dark(#18211c,#eef3ee);--soft:light-dark(#5a665f,#a9b8ae);
  --line:light-dark(#d9dccf,#33413a);--red:#d42c2c;--gold:#f2c14e;--on:#ffffff}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box}main *{min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--felt2);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip;
  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 button,input,select{font:inherit}
-button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:8px 14px;font-weight:600}
-button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-button:disabled{opacity:.45;cursor:default}
+button:not(:where(.gl *,[data-glass-popup] *)){cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:8px 14px;font-weight:600}
+button:not(:where(.gl *,[data-glass-popup] *)):focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:not(:where(.gl *,[data-glass-popup] *)):disabled{opacity:.45;cursor:default}
 header{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--rim);color:var(--on)}
 header h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em;flex:1}
 header h1 span{color:var(--gold)}
-nav{display:flex;gap:6px}
-nav button{background:transparent;color:#f6e7d2;min-height:40px;padding:6px 12px}
-nav button[aria-current=page]{background:#ffffff22;color:#fff}
 main{max-width:760px;margin:0 auto;padding:14px 12px 40px}
 .hide{display:none!important}
 .panel{background:var(--paper);border-radius:18px;padding:18px;margin-bottom:14px}
-.panel h2{margin:0 0 6px;font-size:22px;line-height:1.2}
+h2,h3{font-weight:700}main a{color:#1f7a52;text-decoration:underline;word-break:break-all}.panel h2{margin:0 0 6px;font-size:22px;line-height:1.2}
 .panel p{margin:6px 0}
 .muted{color:var(--soft);font-size:14px}
 .big{display:block;width:100%;text-align:left;background:var(--felt);color:var(--on);padding:14px 16px;margin-top:10px}
 .big b{display:block;font-size:18px}.big small{display:block;font-weight:400;opacity:.9;font-size:14px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .row>*{flex:1 1 140px}
-label{font-size:14px;color:var(--soft)}
+main label{font-size:14px;color:var(--soft)}
 input[type=text],select,textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--paper);color:var(--ink);font-size:16px}
 textarea{font-size:14px;word-break:break-all;resize:vertical}
 .ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
@@ -72,24 +71,9 @@ textarea{font-size:14px;word-break:break-all;resize:vertical}
 .card.win{transform:translateY(-6px);box-shadow:0 0 0 3px var(--gold),0 2px 0 #0003}
 .card.dim{opacity:.5}
 .mini .card{width:34px;height:48px}.mini .card b,.mini .card i{font-size:15px}
-.actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
-.actions button{display:flex;flex-direction:column;justify-content:center;line-height:1.2;padding:8px 6px}
-.actions button small{font-weight:400;font-size:12px;opacity:.9;margin-top:3px}
-.b-fold{background:#e9e4da;color:#3b2f22}.b-check,.b-call{background:#1f7a52;color:#fff}.b-raise{background:var(--gold);color:#3a2a00}
-.suggest{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--gold)}
-.raisebox{background:var(--paper);color:var(--ink);border-radius:14px;padding:12px;margin-top:10px}
-.raisebox input[type=range]{width:100%;height:44px;accent-color:#c99a1c}
-.quick{display:flex;gap:6px;flex-wrap:wrap}.quick button{flex:1;background:var(--line);color:var(--ink);min-height:40px}
-.coach{border-left:6px solid var(--gold)}
-.meter{height:12px;background:var(--line);border-radius:99px;overflow:hidden;margin:6px 0}
-.meter i{display:block;height:100%;background:linear-gradient(90deg,#d9534f,#f2c14e 50%,#2f9e63)}
-.tip{font-weight:700}
-.switch{display:flex;align-items:center;gap:10px;justify-content:space-between}
-.switch input{width:22px;height:22px;accent-color:#1f7a52}
 .cover{position:fixed;inset:0;background:var(--felt2);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;z-index:9;gap:14px}
 .cover h2{font-size:30px;margin:0}
 .cover button{background:var(--gold);color:#3a2a00;font-size:18px;padding:12px 22px}
-.log{font-size:14px;max-height:220px;overflow:auto;margin:6px 0 0;padding-left:20px}
 details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 .result{background:#00000038;border-radius:12px;padding:10px;margin-top:10px;text-align:center}
 .result p{margin:4px 0}
@@ -117,18 +101,31 @@ dl{margin:0}dt{font-weight:700;margin-top:10px}dd{margin:2px 0 0}
 #bub-top{top:-16px}#bub-bot{bottom:-16px}
 .bubble.big{font-size:30px;padding:2px 10px}
 @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
-.emotes{display:flex;gap:6px;justify-content:center;margin-top:10px;flex-wrap:wrap}
-.emotes button{background:var(--paper);color:var(--ink);font-size:22px;min-width:48px;padding:4px 8px}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* Sòng bài nhỏ: nền nỉ có vân, mép gỗ, lá bài nổi */
+body{background:radial-gradient(120% 60% at 50% 0%,#1c7a4f 0%,transparent 65%),repeating-linear-gradient(45deg,#ffffff07 0 2px,transparent 2px 7px),linear-gradient(#0c4a30,#05261a);background-color:#06291b;min-height:100vh}
+header{background:linear-gradient(180deg,#5a3216,#3a1f0c);box-shadow:0 2px 14px #0006;position:sticky;top:0;z-index:5}
+.panel{border-radius:22px;box-shadow:0 10px 30px #0003}
+.big{background:linear-gradient(135deg,#21915e,#0f5e3b);box-shadow:inset 0 1px 0 #ffffff30}
+.primary{background:linear-gradient(#f7d46e,#e2a82b);color:#3a2a00;box-shadow:inset 0 1px 0 #fff8,0 2px 0 #b5810f}
+.table{background:radial-gradient(ellipse at 50% 34%,#22a06a 0%,#14794c 42%,#0a4a2e 100%);border:12px solid #6b3d1c;border-radius:48px;box-shadow:inset 0 0 0 2px #e8c07a55,inset 0 14px 40px #0007,0 0 0 2px #2b1607,0 20px 44px #0009;padding:16px 12px}
+.card{border-radius:8px;background:linear-gradient(#ffffff,#f0efe9);box-shadow:0 3px 8px #0005,0 0 0 1px #0000001f}
+.card.slot{background:#ffffff0d;box-shadow:inset 0 0 0 2px #ffffff26;border:1px dashed #ffffff30}
+.pot{display:inline-flex;align-items:center;gap:8px;background:#00000045;border-radius:99px;padding:3px 14px 3px 6px;box-shadow:inset 0 0 0 1px #ffffff1a}
+.pot:empty{display:none}
+.pot::before{content:"";width:18px;height:18px;border-radius:50%;background:radial-gradient(circle,#fff 0 26%,var(--gold) 28% 62%,#b8860b 64%);box-shadow:0 1px 2px #0006}
+.bet span{background:#00000048;box-shadow:inset 0 0 0 1px #ffffff1a}
+.ava{box-shadow:0 0 0 3px #ffffff40,0 4px 10px #0005}
+.actions{display:flex;gap:8px;margin-top:16px}.actions>*{flex:1 1 0}.actions:empty{display:none}
+#hand-buttons{margin-top:14px}#hand-buttons:empty{display:none}
+.tools{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+@media(prefers-reduced-motion:reduce){main *{transition:none!important;animation:none!important}}
+}
 </style>
 </head>
 <body>
 <header>
  <h1>Poker <span>Đôi</span></h1>
- <nav>
-  <button id="nav-play" aria-current="page">Bàn chơi</button>
-  <button id="nav-rules">Học luật</button>
- </nav>
+ <div id="nav" class="gl"></div>
 </header>
 <main>
  <!-- Sảnh chọn cách chơi -->
@@ -211,21 +208,9 @@ dl{margin:0}dt{font-weight:700;margin-top:10px}dd{margin:2px 0 0}
    <div class="bubble hide" id="bub-bot" aria-live="polite"></div>
    <div id="result" class="result hide"></div>
   </div>
-  <div class="actions" id="actions"></div>
-  <div class="emotes" id="emotes"></div>
-  <div class="raisebox hide" id="raisebox">
-   <div class="row" style="justify-content:space-between"><b id="raise-label">Tố lên</b><b id="raise-val"></b></div>
-   <input type="range" id="raise-range" aria-label="Số chip muốn tố">
-   <div class="quick" id="quick"></div>
-   <div class="btnrow"><button class="ghost" id="raise-cancel">Thôi</button><button class="primary" id="raise-ok">Xác nhận</button></div>
-  </div>
-  <div class="btnrow" id="hand-buttons"></div>
-  <div class="panel coach" id="coach" style="margin-top:14px"></div>
-  <div class="panel">
-   <label class="switch"><span><b>Gợi ý cho người mới</b><br><span class="muted">Tay bài, khả năng thắng, nước nên đi</span></span><input type="checkbox" id="hints"></label>
-   <details><summary>Diễn biến ván này</summary><ol class="log" id="log"></ol></details>
-   <div class="btnrow"><button class="ghost" id="btn-lobby">Về sảnh</button><button class="ghost" id="btn-reset">Chơi lại từ đầu</button></div>
-  </div>
+  <div class="actions gl" id="actions"></div>
+  <div class="gl" id="hand-buttons"></div>
+  <div class="tools gl" id="tools"></div>
  </section>
 
  <!-- Học luật -->
@@ -249,12 +234,13 @@ dl{margin:0}dt{font-weight:700;margin-top:10px}dd{margin:2px 0 0}
 </main>
 <div class="cover hide" id="cover"></div>
 
+<script src="glass/glass.js"></script>
 <script src="src/poker.js"></script>
 <script src="src/coach.js"></script>
 <script src="src/link.js"></script>
 <script>
 {
-const P = window.Poker, C = window.Coach;
+const P = window.Poker, C = window.Coach, G = window.GlassUI;
 const $ = id => document.getElementById(id);
 
 /* Tạo phần tử an toàn: chữ luôn là textContent. */
@@ -296,7 +282,6 @@ function boot(saved) {
   const n = store.get('names', null);
   if (n && !(saved && saved.app)) app.names = n;
   $('name0').value = app.names[0]; $('name1').value = app.names[1];
-  $('hints').checked = hints;
   if (app.mode === 'online' || app.mode === 'p2p') { app.mode = null; app.view = 'lobby'; app.game = null; }
   setupP2P();
   renderRules();
@@ -595,10 +580,10 @@ function render() {
   $('lobby').classList.toggle('hide', app.view !== 'lobby');
   $('play').classList.toggle('hide', app.view !== 'play');
   $('rules').classList.toggle('hide', app.view !== 'rules');
-  $('nav-play').setAttribute('aria-current', app.view === 'rules' ? 'false' : 'page');
-  $('nav-rules').setAttribute('aria-current', app.view === 'rules' ? 'page' : 'false');
+  G.nav($('nav'), app.view === 'rules' ? 'rules' : 'play', v => v === 'rules' ? show('rules') : show(app.game || app.mode ? 'play' : 'lobby'));
   renderLobby();
-  if (app.view === 'play') { renderTable(); renderEmotes(); animate(app.game); }
+  if (app.view === 'play') { renderTable(); animate(app.game); }
+  else G.tools($('tools'), null);
   renderCover();
   document.title = canIAct() ? 'Đến lượt bạn · Poker Đôi' : 'Poker Đôi';
 }
@@ -743,10 +728,8 @@ function sendEmote(e) {
   }
   if (app.mode === 'bot' && g && Math.random() < 0.5) setTimeout(() => bubble(1, EMOTES[Math.floor(Math.random() * EMOTES.length)], true), 1200);
 }
-function renderEmotes() {
-  const box = $('emotes');
-  const on = app.game && !(app.mode === 'local' && app.cover !== null) && !(app.mode === 'online' && mySeatOnline() < 0);
-  box.replaceChildren(...(on ? EMOTES.map(e => h('button', { 'aria-label': 'Gửi biểu cảm ' + e, onclick: () => sendEmote(e) }, e)) : []));
+function emotesOn() {
+  return !!app.game && !(app.mode === 'local' && app.cover !== null) && !(app.mode === 'online' && mySeatOnline() < 0);
 }
 
 let coachKey = '', coachData = null, coachTimer;
@@ -775,10 +758,16 @@ function renderTable() {
     res.replaceChildren(...lines); res.classList.remove('hide');
   } else res.classList.add('hide');
 
+  const cv = coachView(g);
   renderActions(g);
   renderHandButtons(g);
-  renderCoach(g);
-  $('log').replaceChildren(...(g ? g.log.map(l => h('li', null, n[l.seat] + ' ' + l.text)) : []));
+  G.tools($('tools'), {
+    coach: cv, hints,
+    onHints: on => { hints = on; store.set('hints', on); render(); },
+    emotes: emotesOn() ? EMOTES : null, onEmote: sendEmote,
+    log: g ? g.log.map(l => n[l.seat] + ' ' + l.text) : null,
+    onLobby: () => show('lobby'), onReset: resetMatch
+  });
 }
 
 function statusLine(g, n) {
@@ -796,91 +785,71 @@ function statusLine(g, n) {
   return 'Chờ ' + n[g.toAct] + '…';
 }
 
-function actBtn(cls, label, sub, fn, key) {
-  return h('button', { class: cls + (suggested === key ? ' suggest' : ''), onclick: fn }, label, hints && sub ? h('small', null, sub) : null);
-}
 let suggested = null;
 function renderActions(g) {
-  const box = $('actions');
   const L = g && canIAct() ? P.legalActions(g) : null;
-  if (!L) { box.replaceChildren(); $('raisebox').classList.add('hide'); return; }
-  const list = [actBtn('b-fold', 'Bỏ bài', 'Bỏ ván, mất chip đã cược', () => doAction({ type: 'fold' }), 'fold')];
-  if (L.canCheck) list.push(actBtn('b-check', 'Xem bài', 'Không cược thêm', () => doAction({ type: 'check' }), 'check'));
-  else list.push(actBtn('b-call', 'Theo ' + L.callAmt, L.callAmt < L.toCall || g.stacks[L.seat] === L.callAmt ? 'Tất tay để theo' : 'Bỏ thêm cho bằng cược', () => doAction({ type: 'call' }), 'call'));
-  if (L.canRaise) list.push(actBtn('b-raise', L.isBet ? 'Cược' : 'Tố', L.isBet ? 'Đặt chip trước' : 'Cược cao hơn đối thủ', () => openRaise(L), 'raise'));
-  else list.push(h('span'));
-  box.replaceChildren(...list);
-  const rb = $('raisebox');
-  rb.classList.toggle('hide', !app.raising);
-  if (app.raising) {
-    const rr = $('raise-range');
-    rr.min = L.minTo; rr.max = L.maxTo; rr.step = 1;
-    app.raiseTo = Math.max(L.minTo, Math.min(L.maxTo, app.raiseTo || L.minTo));
-    rr.value = app.raiseTo;
-    $('raise-label').textContent = L.isBet ? 'Cược' : 'Tố lên';
-    $('raise-val').textContent = app.raiseTo === L.maxTo ? app.raiseTo + ' (tất tay)' : String(app.raiseTo);
+  if (!L) { G.actions($('actions'), []); return; }
+  const tag = key => suggested === key;
+  const acts = [{ key: 'fold', label: 'Bỏ bài', suggest: tag('fold'), onPress: () => doAction({ type: 'fold' }) }];
+  if (L.canCheck) acts.push({ key: 'check', label: 'Xem bài', suggest: tag('check'), onPress: () => doAction({ type: 'check' }) });
+  else acts.push({ key: 'call', label: 'Theo ' + L.callAmt, suggest: tag('call'), onPress: () => doAction({ type: 'call' }) });
+  if (L.canRaise) {
     const top = P.maxBet(g), pot = L.pot + L.toCall;
-    const q = [['Tối thiểu', L.minTo], ['½ pot', top + Math.round(pot / 2)], ['Cả pot', top + pot], ['Tất tay', L.maxTo]];
-    $('quick').replaceChildren(...q.map(([t, v]) => h('button', { onclick: () => { app.raiseTo = Math.max(L.minTo, Math.min(L.maxTo, v)); renderActions(app.game); } }, t)));
+    acts.push({ key: 'raise', label: L.isBet ? 'Cược' : 'Tố', suggest: tag('raise'), raise: {
+      title: L.isBet ? 'Cược bao nhiêu?' : 'Tố lên bao nhiêu?', min: L.minTo, max: L.maxTo,
+      start: suggested === 'raise' && coachData && coachData.raiseTo ? coachData.raiseTo : L.minTo,
+      quick: [['Tối thiểu', L.minTo], ['½ pot', top + Math.round(pot / 2)], ['Cả pot', top + pot], ['Tất tay', L.maxTo]],
+      onConfirm: to => doAction({ type: 'raise', to })
+    } });
   }
-}
-function openRaise(L) {
-  app.raising = true;
-  app.raiseTo = suggested === 'raise' && coachData && coachData.raiseTo ? coachData.raiseTo : L.minTo;
-  renderActions(app.game);
+  G.actions($('actions'), acts);
 }
 
 function renderHandButtons(g) {
-  const box = $('hand-buttons');
-  const btns = [];
   const canDeal = !g || g.street === 'done';
   const onlineOk = (app.mode !== 'online' || seats().every(Boolean)) && (app.mode !== 'p2p' || p2p.open);
-  if (canDeal && onlineOk) btns.push(h('button', { class: 'primary', onclick: dealNext }, !g ? 'Chia bài' : g.winner !== null ? 'Chơi trận mới' : 'Chia ván tiếp'));
-  box.replaceChildren(...btns);
+  G.deal($('hand-buttons'), canDeal && onlineOk ? (!g ? 'Chia bài' : g.winner !== null ? 'Chơi trận mới' : 'Chia ván tiếp') : null, dealNext);
 }
 
-function renderCoach(g) {
-  const box = $('coach');
+/* Các nước đi đang được phép, giải thích ngắn: nằm trong nút Gợi ý thay vì chữ nhỏ trên từng nút. */
+function movesFor(g) {
+  const L = g && canIAct() ? P.legalActions(g) : null;
+  if (!L) return [];
+  const m = [['Bỏ bài', 'Bỏ ván, mất số chip đã cược.']];
+  if (L.canCheck) m.push(['Xem bài', 'Không cược thêm, chuyển lượt.']);
+  else m.push(['Theo ' + L.callAmt, L.callAmt < L.toCall || g.stacks[L.seat] === L.callAmt ? 'Tất tay để theo.' : 'Bỏ thêm chip cho bằng cược.']);
+  if (L.canRaise) m.push(L.isBet ? ['Cược', 'Đặt chip trước.'] : ['Tố', 'Cược cao hơn đối thủ.']);
+  return m;
+}
+
+/* Gợi ý cho người mới: nội dung của nút Gợi ý. Trả về null khi không có gì để gợi ý. */
+function coachView(g) {
   const vs = viewSeat();
-  const hidden = !hints || !g || g.street === 'idle' || (app.mode === 'local' && app.cover !== null) || !g.hole[vs].length;
-  box.classList.toggle('hide', hidden);
   suggested = null;
-  if (hidden) return;
-  if (g.street === 'done') {
-    box.replaceChildren(h('b', null, 'Xem lại ván'), h('p', null, doneTip(g, vs)));
-    return;
-  }
+  if (!g || g.street === 'idle' || (app.mode === 'local' && app.cover !== null) || !g.hole[vs].length || (app.mode === 'online' && mySeatOnline() < 0)) return null;
+  if (g.street === 'done') return { review: doneTip(g, vs), moves: [] };
+  const moves = movesFor(g);
   const key = [g.handNo, g.street, g.board.join(''), g.toAct, vs, g.bets.join('-')].join('|');
   if (key !== coachKey) {
     coachKey = key; coachData = null;
-    box.replaceChildren(h('b', null, 'Bài của bạn'), h('p', { class: 'muted' }, 'Đang tính…'));
     clearTimeout(coachTimer);
     coachTimer = setTimeout(() => {
       const L = P.legalActions(g);
       coachData = C.advise(g, vs, { iters: 700 });
       if (!L || L.seat !== vs) coachData.action = null;
-      if (app.game === g) renderTable();
+      if (app.game === g && app.view === 'play') renderTable();
     }, 30);
-    return;
   }
-  if (!coachData) return;
+  if (!coachData) return { computing: true, moves };
   const a = coachData;
-  if (canIAct()) suggested = a.action;
-  const kids = [
-    h('b', null, 'Bài của bạn: ' + a.handText),
-    h('div', { class: 'meter', role: 'img', 'aria-label': 'Khả năng thắng ' + C.pct(a.equity) }, h('i', { style: 'width:' + Math.round(a.equity * 100) + '%' })),
-    h('p', { class: 'muted' }, 'Khả năng thắng ước tính: ' + C.pct(a.equity) + ' (so với một tay bài bất kỳ của đối thủ)')
-  ];
-  if (a.draw && a.draw.outs) kids.push(h('p', null, 'Bạn đang chờ ' + a.draw.kind + ': còn ' + a.draw.outs + ' lá giúp thành. Mẹo nhanh: nhân số lá chờ với ' + (g.board.length === 3 ? '4 (còn 2 lá chung) ≈ ' + Math.min(100, a.draw.outs * 4) : '2 (còn 1 lá chung) ≈ ' + a.draw.outs * 2) + '%.'));
-  if (a.action) {
-    const label = { fold: 'Bỏ bài', check: 'Xem bài', call: 'Theo', raise: (P.maxBet(g) ? 'Tố lên ' : 'Cược ') + a.raiseTo }[a.action];
-    kids.push(h('p', { class: 'tip' }, 'Gợi ý: ' + label), h('p', null, a.reason));
-    kids.push(h('p', { class: 'muted' }, 'Nút được gợi ý có viền vàng. Bạn vẫn quyết định.'));
-  } else if (g.toAct !== null) {
-    kids.push(h('p', { class: 'muted' }, 'Gợi ý nước đi sẽ hiện khi tới lượt bạn.'));
+  if (canIAct() && hints) suggested = a.action;
+  const v = { handText: a.handText, equity: a.equity, equityText: C.pct(a.equity), moves, waiting: g.toAct !== null };
+  if (a.draw && a.draw.outs) v.draw = 'Bạn đang chờ ' + a.draw.kind + ': còn ' + a.draw.outs + ' lá giúp thành. Mẹo nhanh: nhân số lá chờ với ' + (g.board.length === 3 ? '4 (còn 2 lá chung) ≈ ' + Math.min(100, a.draw.outs * 4) : '2 (còn 1 lá chung) ≈ ' + a.draw.outs * 2) + '%.';
+  if (a.action && canIAct()) {
+    v.suggestion = { fold: 'Bỏ bài', check: 'Xem bài', call: 'Theo', raise: (P.maxBet(g) ? 'Tố lên ' : 'Cược ') + a.raiseTo }[a.action];
+    v.reason = a.reason + (hints ? ' Nút nên đi có viền vàng, bạn vẫn là người quyết định.' : '');
   }
-  box.replaceChildren(...kids);
-  renderActions(g);
+  return v;
 }
 
 function doneTip(g, vs) {
@@ -946,8 +915,6 @@ function renderRules() {
 function heroFan() { $('hero-fan').replaceChildren(...['Ah', 'As', 'Kd', 'Kc', 'Qh'].map(c => card(c))); }
 
 /* ---------- Sự kiện ---------- */
-$('nav-play').addEventListener('click', () => show(app.game || app.mode ? 'play' : 'lobby'));
-$('nav-rules').addEventListener('click', () => show('rules'));
 $('step-prev').addEventListener('click', () => { app.step = Math.max(0, app.step - 1); renderRules(); });
 $('step-next').addEventListener('click', () => {
   if (app.step === STEPS.length - 1) { app.step = 0; renderRules(); show(app.mode ? 'play' : 'lobby'); return; }
@@ -961,7 +928,7 @@ $('btn-local').addEventListener('click', () => {
 });
 $('btn-bot').addEventListener('click', () => {
   app.mode = 'bot'; app.game = null; app.cover = null;
-  if (!hints) { hints = true; store.set('hints', true); $('hints').checked = true; }
+  if (!hints) { hints = true; store.set('hints', true); }
   show('play');
 });
 $('btn-sit').addEventListener('click', sitDown);
@@ -975,19 +942,11 @@ $('btn-copy-answer').addEventListener('click', e => { navigator.clipboard && nav
 $('p2p-name').addEventListener('change', () => store.set('p2p-name', myName()));
 $('btn-enter').addEventListener('click', enterOnline);
 $('btn-leave').addEventListener('click', leaveSeat);
-$('btn-lobby').addEventListener('click', () => show('lobby'));
-let resetArmed = false;
-$('btn-reset').addEventListener('click', e => {
-  if (!resetArmed) { resetArmed = true; e.target.textContent = 'Bấm lần nữa để chơi lại'; setTimeout(() => { resetArmed = false; e.target.textContent = 'Chơi lại từ đầu'; }, 3000); return; }
-  resetArmed = false; e.target.textContent = 'Chơi lại từ đầu';
+function resetMatch() {
   if (app.mode === 'online') { writeTable({ g: null }); return; }
   if (app.mode === 'p2p') { if (p2p.seat === 1) p2pSend({ t: 'reset' }); else { app.game = null; render(); p2pSync(); } return; }
   app.game = null; app.cover = null; render();
-});
-$('hints').addEventListener('change', e => { hints = e.target.checked; store.set('hints', hints); render(); });
-$('raise-range').addEventListener('input', e => { app.raiseTo = +e.target.value; const L = P.legalActions(app.game); $('raise-val').textContent = app.raiseTo === L.maxTo ? app.raiseTo + ' (tất tay)' : String(app.raiseTo); });
-$('raise-cancel').addEventListener('click', () => { app.raising = false; renderActions(app.game); });
-$('raise-ok').addEventListener('click', () => doAction({ type: 'raise', to: app.raiseTo }));
+}
 
 if (hot && hot.ready) hot.ready(d => boot(d)); else boot(hot && hot.data);
 }

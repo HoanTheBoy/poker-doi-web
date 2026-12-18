@@ -29,7 +29,7 @@ Hai máy nối thẳng với nhau bằng WebRTC, không qua máy chủ nào củ
 
 ## Hỗ trợ người mới
 
-- Bật/tắt "Gợi ý cho người mới".
+- Bấm nút **Gợi ý** dưới bàn để mở phần gợi ý, bấm **Đóng** để cất đi. Trong đó có công tắc bật/tắt viền vàng cho nút nên đi.
 - Đọc tay bài hiện tại (ví dụ "Hai đôi (thú) K và 8") và ước tính khả năng thắng bằng cách chia thử ngẫu nhiên.
 - Khi bị cược: tính tỉ lệ pot và gợi ý Bỏ / Xem / Theo / Tố, nút được gợi ý có viền vàng.
 - Đếm lá chờ sảnh, thùng và mẹo nhân 2/4.
@@ -42,6 +42,8 @@ Heads-up No-Limit Hold'em: mỗi người 1.000 chip, mù 10/20. Nhà cái đặ
 ## Cấu trúc
 
 - `index.html`: giao diện.
+- `glass/`: các nút kính (glass.js, glass.css) đã đóng gói sẵn, trang chỉ cần nạp hai tệp này.
+- `ui/`: mã nguồn các nút kính, dùng bộ [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass) (MIT, giấy phép trong `ui/LICENSE-liquid-glass`) với React 19 và Tailwind CSS v4.
 - `src/poker.js`: luật chơi, chấm tay bài, chia pot.
 - `src/coach.js`: gợi ý cho người mới và nước đi của máy.
 - `src/link.js`: nối thẳng hai máy bằng mã mời và mã trả lời.
@@ -52,6 +54,14 @@ Heads-up No-Limit Hold'em: mỗi người 1.000 chip, mù 10/20. Nhà cái đặ
 ```
 npm install
 npm test
+```
+
+Đóng gói lại các nút kính sau khi sửa `ui/src/main.tsx`:
+
+```
+cd ui
+npm install
+npm run build
 ```
 
 Giấy phép MIT.

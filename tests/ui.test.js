@@ -3,10 +3,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { JSDOM } = require('jsdom');
+const { JSDOM, VirtualConsole } = require('jsdom');
 
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8')
+  .replace('<script src="glass/glass.js"></script>', () => '<script>' + fs.readFileSync(path.join(root, 'glass/glass.js'), 'utf8') + '</script>')
+  .replace('<link rel="stylesheet" href="glass/glass.css">', '')
   .replace('<script src="src/poker.js"></script>', () => '<script>' + fs.readFileSync(path.join(root, 'src/poker.js'), 'utf8') + '</script>')
   .replace('<script src="src/coach.js"></script>', () => '<script>' + fs.readFileSync(path.join(root, 'src/coach.js'), 'utf8') + '</script>')
   .replace('<script src="src/link.js"></script>', () => '<script>' + fs.readFileSync(path.join(root, 'src/link.js'), 'utf8') + '</script>')
@@ -42,8 +44,11 @@ function fakeServer() {
 function open(claude, opts) {
   opts = opts || {};
   const errors = [];
+  // Bảng kiểu của kính dùng cú pháp CSS mới mà jsdom không đọc được: bỏ qua đúng thông báo đó.
+  const virtualConsole = new VirtualConsole();
+  virtualConsole.on('jsdomError', e => { if (!/Could not parse CSS stylesheet/.test(e.message)) errors.push(e.message); });
   const dom = new JSDOM(html, {
-    runScripts: 'dangerously', pretendToBeVisual: true, url: opts.url || 'https://example.test/',
+    virtualConsole, runScripts: 'dangerously', pretendToBeVisual: true, url: opts.url || 'https://example.test/',
     beforeParse(w) {
       if (claude) w.claude = claude;
       if (opts.rtc) {
@@ -51,25 +56,32 @@ function open(claude, opts) {
         for (const k of ['Blob', 'Response', 'CompressionStream', 'DecompressionStream', 'TextEncoder', 'TextDecoder']) w[k] = globalThis[k];
       }
       w.scrollTo = () => {};
+      // jsdom không có những API trình duyệt này; các nút kính cần chúng (không có WebGL thì kính hiện kiểu CSS thường).
+      w.performance.getEntriesByType = () => [];
+      w.HTMLCanvasElement.prototype.getContext = () => null;
+      w.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+      w.Element.prototype.getAnimations = () => [];
+      w.Element.prototype.scrollIntoView = () => {};
+      w.matchMedia = q => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
       w.addEventListener('error', e => errors.push(e.message));
     }
   });
   const w = dom.window, d = w.document;
   opened.push(w);
-  const btn = text => [...d.querySelectorAll('button')].find(b => !b.closest('.hide') && b.textContent.trim().startsWith(text));
+  const btn = text => [...d.querySelectorAll('button')].find(b => !b.closest('.hide') && (b.getAttribute('aria-label') || b.textContent).trim().startsWith(text));
   const click = text => { const b = btn(text); assert.ok(b, 'không thấy nút ' + text); b.click(); };
   return { w, d, errors, btn, click, text: id => d.getElementById(id).textContent };
 }
 
 async function playOut(page, pick) {
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 120; i++) {
     await sleep(60);
     if (!page.d.getElementById('result').classList.contains('hide')) return;
     const acts = [...page.d.querySelectorAll('#actions button')];
     if (!acts.length) continue;
     (pick ? pick(acts) : acts.find(b => /Xem bài|Theo/.test(b.textContent))).click();
   }
-  throw new Error('ván không kết thúc');
+  throw new Error('ván không kết thúc: ' + page.text('msg') + ' | ' + [...page.d.querySelectorAll('#actions button')].map(b => b.textContent).join(',') + ' | errors ' + page.errors.join(';').slice(0, 300));
 }
 
 test('chơi chung một máy: che bài khi đổi lượt, đi hết một ván', async () => {
@@ -86,8 +98,13 @@ test('chơi chung một máy: che bài khi đổi lượt, đi hết một ván'
   assert.equal(p.d.querySelectorAll('#p-bot .card:not(.back)').length, 2, 'thấy 2 lá của mình');
   assert.equal(p.d.querySelectorAll('#p-top .card.back').length, 2, 'bài đối thủ úp');
   await sleep(400);
+  assert.equal(p.d.getElementById('coach'), null, 'gợi ý gọn trong nút, chưa mở');
+  p.click('Gợi ý');
+  await sleep(50);
   assert.match(p.text('coach'), /Bài của bạn: /);
   assert.match(p.text('coach'), /Gợi ý: /);
+  assert.match(p.text('coach'), /Bỏ bài/, 'giải thích các nước đi nằm trong nút Gợi ý');
+  p.click('Đóng');
   assert.ok(p.d.querySelector('#actions .suggest'), 'nút gợi ý được tô viền');
   p.click('Theo 10');
   assert.match(cover.textContent, /Đưa máy cho Em/);
@@ -117,6 +134,8 @@ test('luyện với máy: máy tự đi, chơi được nhiều ván', async () 
     next.click();
     await sleep(1100);
   }
+  p.click('Diễn biến ván này');
+  await sleep(50);
   assert.ok(p.d.getElementById('log').children.length >= 2);
   assert.deepEqual(p.errors, []);
 });
@@ -130,11 +149,15 @@ test('cửa sổ tố: thanh kéo, nút nhanh và xác nhận', async () => {
   const raise = p.btn('Tố') || p.btn('Cược');
   if (!raise) return; // máy có thể đã tất tay
   raise.click();
-  assert.ok(!p.d.getElementById('raisebox').classList.contains('hide'));
+  await sleep(50);
+  assert.ok(p.d.getElementById('raisebox'), 'cửa sổ tố mở ra từ nút Tố');
   p.click('Tất tay');
+  await sleep(30);
   assert.match(p.text('raise-val'), /tất tay/);
   p.click('Xác nhận');
-  assert.ok(p.d.getElementById('raisebox').classList.contains('hide'));
+  await sleep(50);
+  assert.equal(p.d.getElementById('raisebox'), null, 'cửa sổ tố đã đóng');
+  assert.ok(!p.btn('Tố') || p.d.querySelector('#felt .bet span'), 'đã tố xong');
   assert.deepEqual(p.errors, []);
 });
 
@@ -240,7 +263,9 @@ test('nối thẳng hai máy (WebRTC thật qua máy giả lập): mời, trả 
   }
   assert.ok(done, 'ván kết thúc ở cả hai máy');
   assert.equal(A.text('pot'), B.text('pot'));
-  B.click('😂');
+  B.click('Biểu cảm');
+  await sleep(50);
+  B.click('Gửi biểu cảm 😂');
   await sleep(200);
   assert.equal(A.text('bub-top'), '😂');
   assert.deepEqual(A.errors, []); assert.deepEqual(B.errors, []);
