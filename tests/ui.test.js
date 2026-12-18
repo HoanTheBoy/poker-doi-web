@@ -140,6 +140,33 @@ test('luyện với máy: máy tự đi, chơi được nhiều ván', async () 
   assert.deepEqual(p.errors, []);
 });
 
+test('mượt trên điện thoại: chỉ vẽ lại nút kính khi chúng đổi, vòng giờ do CSS chạy', async () => {
+  const p = open(null);
+  await sleep(30);
+  p.click('Luyện ngay');
+  p.click('Chia bài');
+  p.w.__glassMounts = 0; p.w.__glassRenders = 0;
+  for (let h = 0; h < 3; h++) {
+    await playOut(p, acts => acts.find(b => /Xem bài|Theo/.test(b.textContent)));
+    const next = p.btn('Chia ván tiếp') || p.btn('Chơi trận mới');
+    next.click();
+    await sleep(400);
+  }
+  const asked = p.w.__glassMounts, drawn = p.w.__glassRenders;
+  console.log('  nút kính: trang yêu cầu vẽ ' + asked + ' lần, thật sự vẽ ' + drawn + ' lần');
+  assert.ok(asked > 0 && drawn < asked * 0.6, 'bớt được ít nhất 40% lần vẽ lại (' + drawn + '/' + asked + ')');
+  // Vòng giờ là SVG có animation CSS, delay âm khi vẽ lại giữa lượt.
+  const ring = p.d.querySelector('.ring circle');
+  if (ring) {
+    assert.match(ring.style.animationDuration, /ms$/);
+    assert.match(ring.style.animationDelay, /^-?\d+ms$/);
+  }
+  // Bố cục: hàng nút nằm trong khung đáy màn hình, lá bài có chất ở góc.
+  assert.ok(p.d.querySelector('.dock #actions') && p.d.querySelector('.dock #tools'));
+  assert.ok(p.d.querySelector('#board .card[data-s], #p-bot .card[data-s]'));
+  assert.deepEqual(p.errors, []);
+});
+
 test('cửa sổ tố: thanh kéo, nút nhanh và xác nhận', async () => {
   const p = open(null);
   await sleep(30);

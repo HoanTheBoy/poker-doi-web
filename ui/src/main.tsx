@@ -45,14 +45,26 @@ type Toolbar = {
 /* ---------- Mounting ---------- */
 
 const roots = new Map<Element, Root>()
-function mount(el: Element | null, node: ReactNode) {
+const drawn = new WeakMap<Element, string>()
+/* What a set of controls shows, without its callbacks. The page's callbacks only call its own
+   functions, so when this text is the same the glass already on screen is right: skip the redraw,
+   which is what made the glass re-measure and repaint after every move. */
+function sig(data: unknown) {
+  return JSON.stringify(data, (_k, v) => (typeof v === 'function' ? undefined : v)) ?? 'null'
+}
+function mount(el: Element | null, node: ReactNode, data: unknown) {
   if (!el) return
+  window.__glassMounts = (window.__glassMounts || 0) + 1
+  const key = sig(data)
+  if (drawn.get(el) === key) return
+  drawn.set(el, key)
   let root = roots.get(el)
   if (!root) {
     root = createRoot(el)
     roots.set(el, root)
   }
   const r = root
+  window.__glassRenders = (window.__glassRenders || 0) + 1
   // Synchronous, so the page can read the new buttons right after it changes the game.
   flushSync(() => r.render(node))
 }
@@ -276,7 +288,7 @@ type Tab = 'play' | 'rules'
 const GlassUI = {
   ready: true,
   actions(el: Element | null, acts: Act[]) {
-    mount(el, <Actions acts={acts} />)
+    mount(el, <Actions acts={acts} />, ['a', acts])
   },
   deal(el: Element | null, label: string | null, onPress: () => void) {
     mount(
@@ -286,10 +298,11 @@ const GlassUI = {
           {label}
         </GlassButton>
       ) : null,
+      ['d', label],
     )
   },
   tools(el: Element | null, t: Toolbar | null) {
-    mount(el, t ? <Tools t={t} /> : null)
+    mount(el, t ? <Tools t={t} /> : null, ['t', t])
   },
   nav(el: Element | null, value: Tab, onChange: (v: Tab) => void) {
     mount(
@@ -306,6 +319,7 @@ const GlassUI = {
           { value: 'rules', label: 'Học luật' },
         ]}
       />,
+      ['n', value],
     )
   },
 }
@@ -315,6 +329,10 @@ declare global {
     GlassUI?: typeof GlassUI
     /** Tests only: counts how often the raise popover is drawn. */
     __raiseRenders?: number
+    /** Tests only: counts how often any glass control set is actually redrawn. */
+    __glassRenders?: number
+    /** Tests only: how often the page asked for a redraw (each one was drawn before this change). */
+    __glassMounts?: number
   }
 }
 window.GlassUI = GlassUI
