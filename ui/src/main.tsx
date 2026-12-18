@@ -3,7 +3,7 @@
 // and these components draw them with Liquid Glass UI (installed as is in components/liquid-glass).
 import './styles.css'
 
-import { useState, type ReactNode } from 'react'
+import { memo, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
 import { HugeiconsIcon } from '@hugeicons/react'
@@ -83,36 +83,65 @@ function Actions({ acts }: { acts: Act[] }) {
   )
 }
 
-function RaiseButton({ act, raise }: { act: Act; raise: Raise }) {
-  const [to, setTo] = useState(raise.start)
-  const clamp = (v: number) => Math.max(raise.min, Math.min(raise.max, Math.round(v)))
+// The raise popover. Dragging changes only RaisePanel's own state: the popover around it, the
+// action row and the page are not drawn again on each move, so the drag stays at the display's pace.
+// The page redraws the action row now and then (a coach result, a message); `same` keeps the
+// popover as it is when nothing it shows has changed.
+const same = (a: { act: Act; raise: Raise }, b: { act: Act; raise: Raise }) =>
+  a.act.label === b.act.label &&
+  a.act.suggest === b.act.suggest &&
+  a.raise.title === b.raise.title &&
+  a.raise.min === b.raise.min &&
+  a.raise.max === b.raise.max &&
+  a.raise.start === b.raise.start &&
+  a.raise.quick.join() === b.raise.quick.join()
+
+const RaiseButton = memo(function RaiseButton({ act, raise }: { act: Act; raise: Raise }) {
+  // A fresh panel (and value) each time the popover opens.
+  const [opened, setOpened] = useState(0)
+  const confirm = useRef(raise.onConfirm)
+  confirm.current = raise.onConfirm
+  if (window.__raiseRenders !== undefined) window.__raiseRenders++
   return (
-    <GlassPopover onOpenChange={(open) => open && setTo(clamp(raise.start))}>
+    <GlassPopover onOpenChange={(open) => open && setOpened((n) => n + 1)}>
       <GlassPopoverTrigger {...FILL} className={`w-full bg-amber-400! text-amber-950! border-amber-500/40! font-semibold ${act.suggest ? RING : ''}`}>{act.label}</GlassPopoverTrigger>
       <GlassPopoverContent over="edge" side="top" align="end" className="w-80">
         <div id="raisebox" className="flex flex-col gap-3">
           <GlassPopoverTitle className="text-[17px] font-semibold">{raise.title}</GlassPopoverTitle>
           <GlassPopoverDescription className="text-[14px] opacity-75">Kéo để chọn số chip, hoặc bấm chọn nhanh.</GlassPopoverDescription>
-          <RangeSlider label="Số chip" value={to} onChange={(v) => setTo(clamp(v))} min={raise.min} max={raise.max} step={1} color="#7a4a00" />
-          <p id="raise-val" className="m-0 text-[14px] font-semibold">
-            {to === raise.max ? `${to} chip (tất tay)` : `${to} chip`}
-          </p>
-          <div className="grid grid-cols-4 gap-1.5">
-            {raise.quick.map(([label, v]) => (
-              <button key={label} type="button" onClick={() => setTo(clamp(v))} className="h-9 rounded-full bg-black/[0.06] px-1 text-[13px] font-semibold dark:bg-white/10">
-                {label}
-              </button>
-            ))}
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <GlassPopoverClose>Thôi</GlassPopoverClose>
-            <GlassPopoverClose variant="solid" onClick={() => raise.onConfirm(to)}>
-              Xác nhận
-            </GlassPopoverClose>
-          </div>
+          <RaisePanel key={opened} min={raise.min} max={raise.max} start={raise.start} quick={raise.quick} onConfirm={(to) => confirm.current(to)} />
         </div>
       </GlassPopoverContent>
     </GlassPopover>
+  )
+}, same)
+
+function RaisePanel({ min, max, start, quick, onConfirm }: { min: number; max: number; start: number; quick: [string, number][]; onConfirm: (to: number) => void }) {
+  const clamp = (v: number) => Math.max(min, Math.min(max, Math.round(v)))
+  const [to, setTo] = useState(() => clamp(start))
+  return (
+    <>
+      {/* touch-none: a finger that drifts up or down while dragging stays on the slider instead of scrolling the page. */}
+      <div className="touch-none py-1">
+        <RangeSlider label="Số chip" showValue={false} value={to} onChange={(v) => setTo(clamp(v))} min={min} max={max} step={1} size="lg" color="#7a4a00" />
+      </div>
+      <p id="raise-val" className="m-0 h-6 text-[18px] leading-6 font-bold tabular-nums">
+        {to.toLocaleString('vi-VN')} chip{to === max ? ' (tất tay)' : ''}
+      </p>
+      <div className="grid grid-cols-4 gap-1.5">
+        {quick.map(([label, v]) => (
+          <button key={label} type="button" onClick={() => setTo(clamp(v))} className="h-11 rounded-full bg-black/[0.07] px-1 text-[13px] font-semibold active:bg-black/15">
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <GlassPopoverClose>Thôi</GlassPopoverClose>
+        <GlassPopoverClose variant="solid" onClick={() => onConfirm(to)}>
+          Xác nhận
+        </GlassPopoverClose>
+      </div>
+    </>
   )
 }
 
@@ -284,6 +313,8 @@ const GlassUI = {
 declare global {
   interface Window {
     GlassUI?: typeof GlassUI
+    /** Tests only: counts how often the raise popover is drawn. */
+    __raiseRenders?: number
   }
 }
 window.GlassUI = GlassUI

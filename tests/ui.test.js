@@ -151,6 +151,15 @@ test('cửa sổ tố: thanh kéo, nút nhanh và xác nhận', async () => {
   raise.click();
   await sleep(50);
   assert.ok(p.d.getElementById('raisebox'), 'cửa sổ tố mở ra từ nút Tố');
+  // Kéo (ở đây bằng phím mũi tên) chỉ vẽ lại phần thanh kéo, không vẽ lại cả cửa sổ tố hay bàn.
+  const thumb = p.d.querySelector('#raisebox input');
+  assert.ok(thumb, 'có thanh kéo');
+  const before = p.text('raise-val');
+  p.w.__raiseRenders = 0;
+  for (let i = 0; i < 12; i++) thumb.dispatchEvent(new p.w.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+  await sleep(30);
+  assert.notEqual(p.text('raise-val'), before, 'số chip đổi khi kéo');
+  assert.equal(p.w.__raiseRenders, 0, 'cửa sổ tố không vẽ lại khi kéo');
   p.click('Tất tay');
   await sleep(30);
   assert.match(p.text('raise-val'), /tất tay/);
