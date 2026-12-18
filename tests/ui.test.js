@@ -161,31 +161,6 @@ test('cửa sổ tố: thanh kéo, nút nhanh và xác nhận', async () => {
   assert.deepEqual(p.errors, []);
 });
 
-test('trang trí bàn: bật và tắt tuyết rơi, máy nhớ lựa chọn', async () => {
-  const p = open(null);
-  await sleep(30);
-  p.click('Luyện ngay');
-  const felt = p.d.getElementById('felt');
-  assert.equal(felt.querySelector('canvas.snow'), null, 'mặc định không có tuyết');
-  p.click('Trang trí bàn');
-  await sleep(50);
-  const label = () => [...p.d.querySelectorAll('label')].find(l => l.textContent.startsWith('Tuyết rơi'));
-  assert.ok(label(), 'có công tắc Tuyết rơi');
-  label().click();
-  await sleep(60);
-  assert.ok(felt.querySelector('canvas.snow'), 'tuyết đã bật');
-  assert.ok(felt.classList.contains('snowy'));
-  assert.equal(p.w.localStorage.getItem('poker-doi:snow'), 'true');
-  p.click('Chia bài');
-  await sleep(50);
-  assert.ok(felt.querySelector('canvas.snow'), 'tuyết vẫn còn sau khi chia bài');
-  label().click();
-  await sleep(60);
-  assert.equal(felt.querySelector('canvas.snow'), null, 'tuyết đã tắt');
-  assert.equal(p.w.localStorage.getItem('poker-doi:snow'), 'false');
-  assert.deepEqual(p.errors, []);
-});
-
 test('học luật: đi qua đủ các bước', async () => {
   const p = open(null);
   await sleep(30);

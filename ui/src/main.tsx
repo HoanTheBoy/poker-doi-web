@@ -7,7 +7,7 @@ import { useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { BulbIcon, CloudSnowIcon, Home01Icon, LeftToRightListNumberIcon, MoreHorizontalIcon, RefreshIcon, SmileIcon } from '@hugeicons/core-free-icons'
+import { BulbIcon, Home01Icon, LeftToRightListNumberIcon, MoreHorizontalIcon, RefreshIcon, SmileIcon } from '@hugeicons/core-free-icons'
 
 import { GlassButton, GlassTabs } from './components/liquid-glass'
 import { GlassPopover, GlassPopoverClose, GlassPopoverContent, GlassPopoverDescription, GlassPopoverTitle, GlassPopoverTrigger } from './components/liquid-glass/glass-popover'
@@ -38,8 +38,6 @@ type Toolbar = {
   emotes: string[] | null
   onEmote: (e: string) => void
   log: string[] | null
-  snow: boolean
-  onSnow: (on: boolean) => void
   onLobby: () => void
   onReset: () => void
 }
@@ -63,8 +61,8 @@ function mount(el: Element | null, node: ReactNode) {
 
 const TONE: Record<Act['key'], string> = {
   fold: 'bg-stone-100 text-stone-800 border border-black/10',
-  check: 'bg-emerald-600 text-white',
-  call: 'bg-emerald-600 text-white',
+  check: 'bg-emerald-700 text-white',
+  call: 'bg-emerald-700 text-white',
   raise: 'bg-amber-400 text-amber-950',
 }
 const RING = 'suggest outline-3 outline-offset-3 outline-amber-300'
@@ -90,12 +88,12 @@ function RaiseButton({ act, raise }: { act: Act; raise: Raise }) {
   const clamp = (v: number) => Math.max(raise.min, Math.min(raise.max, Math.round(v)))
   return (
     <GlassPopover onOpenChange={(open) => open && setTo(clamp(raise.start))}>
-      <GlassPopoverTrigger className={`w-full bg-amber-400! text-amber-950! border-amber-500/40! font-semibold ${act.suggest ? RING : ''}`}>{act.label}</GlassPopoverTrigger>
+      <GlassPopoverTrigger {...FILL} className={`w-full bg-amber-400! text-amber-950! border-amber-500/40! font-semibold ${act.suggest ? RING : ''}`}>{act.label}</GlassPopoverTrigger>
       <GlassPopoverContent over="edge" side="top" align="end" className="w-80">
         <div id="raisebox" className="flex flex-col gap-3">
           <GlassPopoverTitle className="text-[17px] font-semibold">{raise.title}</GlassPopoverTitle>
           <GlassPopoverDescription className="text-[14px] opacity-75">Kéo để chọn số chip, hoặc bấm chọn nhanh.</GlassPopoverDescription>
-          <RangeSlider label="Số chip" value={to} onChange={(v) => setTo(clamp(v))} min={raise.min} max={raise.max} step={1} color="#e0a31b" />
+          <RangeSlider label="Số chip" value={to} onChange={(v) => setTo(clamp(v))} min={raise.min} max={raise.max} step={1} color="#7a4a00" />
           <p id="raise-val" className="m-0 text-[14px] font-semibold">
             {to === raise.max ? `${to} chip (tất tay)` : `${to} chip`}
           </p>
@@ -120,7 +118,10 @@ function RaiseButton({ act, raise }: { act: Act; raise: Raise }) {
 
 /* ---------- The row under the table: hints, emotes, the hand's story, more ---------- */
 
-const TOOL = 'bg-white/70! text-emerald-950! border-white/40!'
+// The popup glass takes its colour from the page behind it (the dark table) unless the control is
+// painted in its own fill: `data-glass-fill` makes these buttons white glass with dark, larger icons.
+const TOOL = 'bg-[#f6faf7]! text-emerald-950! border-black/10! font-semibold [&_svg]:size-5! [&_svg]:text-emerald-900'
+const FILL = { 'data-glass-fill': '' } as Record<string, string>
 
 function Meter({ value, text }: { value: number; text: string }) {
   return (
@@ -160,7 +161,7 @@ function Tools({ t }: { t: Toolbar }) {
     <>
       {t.coach && (
         <GlassPopover>
-          <GlassPopoverTrigger className={TOOL}>
+          <GlassPopoverTrigger {...FILL} className={TOOL}>
             <HugeiconsIcon icon={BulbIcon} />
             Gợi ý
           </GlassPopoverTrigger>
@@ -186,7 +187,7 @@ function Tools({ t }: { t: Toolbar }) {
       )}
       {t.emotes && (
         <GlassPopover>
-          <GlassPopoverTrigger aria-label="Biểu cảm" className={`w-12 px-0! ${TOOL}`}>
+          <GlassPopoverTrigger {...FILL} aria-label="Biểu cảm" className={`w-12 px-0! ${TOOL}`}>
             <HugeiconsIcon icon={SmileIcon} />
           </GlassPopoverTrigger>
           <GlassPopoverContent over="edge" side="top" className="w-60">
@@ -203,7 +204,7 @@ function Tools({ t }: { t: Toolbar }) {
       )}
       {t.log && (
         <GlassPopover>
-          <GlassPopoverTrigger aria-label="Diễn biến ván này" className={`w-12 px-0! ${TOOL}`}>
+          <GlassPopoverTrigger {...FILL} aria-label="Diễn biến ván này" className={`w-12 px-0! ${TOOL}`}>
             <HugeiconsIcon icon={LeftToRightListNumberIcon} />
           </GlassPopoverTrigger>
           <GlassPopoverContent over="edge" side="top" align="end" className="w-72">
@@ -220,20 +221,8 @@ function Tools({ t }: { t: Toolbar }) {
           </GlassPopoverContent>
         </GlassPopover>
       )}
-      <GlassPopover>
-        <GlassPopoverTrigger aria-label="Trang trí bàn" className={`w-12 px-0! ${TOOL}`}>
-          <HugeiconsIcon icon={CloudSnowIcon} />
-        </GlassPopoverTrigger>
-        <GlassPopoverContent over="edge" side="top" align="end" className="w-72">
-          <div className="flex flex-col gap-3">
-            <GlassPopoverTitle className="text-[15px] font-semibold">Trang trí bàn</GlassPopoverTitle>
-            <Switch label="Tuyết rơi" description="Tuyết nhẹ bay trên bàn, máy sẽ nhớ lựa chọn." checked={t.snow} onChange={t.onSnow} size="sm" color="#5aa9e6" />
-            <GlassPopoverClose>Đóng</GlassPopoverClose>
-          </div>
-        </GlassPopoverContent>
-      </GlassPopover>
       <GlassDropdownMenu>
-        <GlassDropdownMenuTrigger aria-label="Thêm" className={`h-12 w-12 ${TOOL}`}>
+        <GlassDropdownMenuTrigger {...FILL} aria-label="Thêm" className={`h-12 w-12 ${TOOL}`}>
           <HugeiconsIcon icon={MoreHorizontalIcon} />
         </GlassDropdownMenuTrigger>
         <GlassDropdownMenuContent side="top" align="end">
@@ -281,7 +270,7 @@ const GlassUI = {
         value={value}
         onValueChange={onChange}
         size="md"
-        className="bg-white/85!"
+        className="bg-white/90! [&>*]:text-neutral-800!"
         highlightClassName="bg-amber-300"
         options={[
           { value: 'play', label: 'Bàn chơi' },

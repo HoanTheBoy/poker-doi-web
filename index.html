@@ -119,6 +119,8 @@ header{background:linear-gradient(180deg,#5a3216,#3a1f0c);box-shadow:0 2px 14px 
 .actions{display:flex;gap:8px;margin-top:16px}.actions>*{flex:1 1 0}.actions:empty{display:none}
 #hand-buttons{margin-top:14px}#hand-buttons:empty{display:none}
 .tools{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+/* Nền sáng sau thanh tab, để kính của tab sáng và chữ rõ */
+#nav{background:#fffdf7;border-radius:999px}
 /* Chuyển động mềm: chỉ dùng transform và opacity */
 main>section:not(.hide){animation:rise .32s cubic-bezier(.2,.8,.2,1) both}
 .result:not(.hide){animation:rise .36s cubic-bezier(.2,.8,.2,1) both}
@@ -129,9 +131,6 @@ main>section:not(.hide){animation:rise .32s cubic-bezier(.2,.8,.2,1) both}
 .card{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
 button:not(:where(.gl *,[data-glass-popup] *)){transition:transform .15s cubic-bezier(.2,.8,.2,1),filter .15s}
 button:not(:where(.gl *,[data-glass-popup] *)):active{transform:scale(.97);filter:brightness(.96)}
-/* Tuyết rơi trên bàn */
-.snow{position:absolute;inset:0;width:100%;height:100%;border-radius:36px;pointer-events:none;z-index:2}
-.table.snowy::before{content:"";position:absolute;left:34px;right:34px;top:-15px;height:10px;border-radius:10px 10px 5px 5px;background:linear-gradient(#ffffff,#e4f0fb);box-shadow:0 1px 3px #0003;pointer-events:none;z-index:2;animation:rise .5s ease both}
 @media(prefers-reduced-motion:reduce){main *,main{transition:none!important;animation:none!important}}
 }
 </style>
@@ -598,7 +597,6 @@ function render() {
   renderLobby();
   if (app.view === 'play') { renderTable(); animate(app.game); }
   else G.tools($('tools'), null);
-  if (snow.on) snowSync(); else snowOff();
   renderCover();
   document.title = canIAct() ? 'Đến lượt bạn · Poker Đôi' : 'Poker Đôi';
 }
@@ -691,81 +689,7 @@ function ringFrame() {
   ringRaf = requestAnimationFrame(ringFrame);
 }
 function ringStart() { if (!ringRaf && window.requestAnimationFrame) ringRaf = requestAnimationFrame(ringFrame); }
-
-/* ---------- Trang trí bàn: tuyết rơi ---------- */
-const snow = { on: store.get('snow', false), canvas: null, ctx: null, flakes: [], raf: 0, last: 0, w: 0, h: 0, dpr: 1 };
-function snowSet(on) { snow.on = !!on; store.set('snow', snow.on); snowSync(); render(); }
-function snowCalm() { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
-function snowSize() {
-  const c = snow.canvas, felt = $('felt');
-  if (!c || !felt) return;
-  const w = felt.clientWidth, hh = felt.clientHeight;
-  if (!w || !hh) return;
-  snow.dpr = Math.min(window.devicePixelRatio || 1, 2);
-  if (w === snow.w && hh === snow.h && c.width === Math.round(w * snow.dpr)) return;
-  snow.w = w; snow.h = hh;
-  c.width = Math.round(w * snow.dpr); c.height = Math.round(hh * snow.dpr);
-  const want = Math.min(70, Math.round(w * hh / 6500));
-  while (snow.flakes.length < want) snow.flakes.push(snowFlake(true));
-  snow.flakes.length = want;
-}
-function snowFlake(anywhere) {
-  const r = 0.8 + Math.random() * 2.2;
-  return { x: Math.random() * (snow.w || 300), y: anywhere ? Math.random() * (snow.h || 400) : -6,
-    r, vy: 14 + r * 11 + Math.random() * 8, sway: 6 + Math.random() * 14, ph: Math.random() * 6.28, sp: 0.6 + Math.random() * 0.9, a: 0.45 + Math.random() * 0.45 };
-}
-function snowDraw(dt) {
-  const ctx = snow.ctx;
-  if (!ctx) return;
-  ctx.setTransform(snow.dpr, 0, 0, snow.dpr, 0, 0);
-  ctx.clearRect(0, 0, snow.w, snow.h);
-  ctx.fillStyle = '#ffffff';
-  for (const f of snow.flakes) {
-    f.y += f.vy * dt; f.ph += f.sp * dt;
-    if (f.y - f.r > snow.h) Object.assign(f, snowFlake(false), { x: Math.random() * snow.w });
-    ctx.globalAlpha = f.a;
-    ctx.beginPath();
-    ctx.arc(f.x + Math.sin(f.ph) * f.sway, f.y, f.r, 0, 6.2832);
-    ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-}
-function snowFrame(t) {
-  snow.raf = 0;
-  if (!snow.on || app.view !== 'play' || document.hidden || !snow.canvas) return;
-  const dt = snow.last ? Math.min(0.05, (t - snow.last) / 1000) : 0;
-  snow.last = t;
-  snowSize();
-  snowDraw(dt);
-  snow.raf = requestAnimationFrame(snowFrame);
-}
-function snowSync() {
-  const felt = $('felt');
-  const want = snow.on && app.view === 'play';
-  if (felt) felt.classList.toggle('snowy', snow.on);
-  if (!want) {
-    if (snow.raf) cancelAnimationFrame(snow.raf);
-    snow.raf = 0; snow.last = 0;
-    return;
-  }
-  if (!snow.canvas || !snow.canvas.isConnected) {
-    snow.canvas = h('canvas', { class: 'snow', 'aria-hidden': 'true' });
-    snow.ctx = snow.canvas.getContext ? snow.canvas.getContext('2d') : null;
-    snow.w = snow.h = 0; snow.flakes = [];
-  }
-  if (felt && snow.canvas.parentNode !== felt) felt.prepend(snow.canvas);
-  snowSize();
-  if (snowCalm()) { snowDraw(0); return; }
-  if (!snow.raf && window.requestAnimationFrame) snow.raf = requestAnimationFrame(snowFrame);
-}
-function snowOff() {
-  if (snow.raf) cancelAnimationFrame(snow.raf);
-  snow.raf = 0; snow.last = 0;
-  if (snow.canvas) snow.canvas.remove();
-  const felt = $('felt'); if (felt) felt.classList.remove('snowy');
-}
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { snowSync(); ringStart(); } });
-window.addEventListener('resize', () => { if (snow.canvas) snowSize(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) ringStart(); });
 
 function center(el) {
   const r = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null;
@@ -890,7 +814,6 @@ function renderTable() {
     onHints: on => { hints = on; store.set('hints', on); render(); },
     emotes: emotesOn() ? EMOTES : null, onEmote: sendEmote,
     log: g ? g.log.map(l => n[l.seat] + ' ' + l.text) : null,
-    snow: snow.on, onSnow: snowSet,
     onLobby: () => show('lobby'), onReset: resetMatch
   });
 }

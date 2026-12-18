@@ -27,10 +27,6 @@ Hai máy nối thẳng với nhau bằng WebRTC, không qua máy chủ nào củ
 
 Đồng hồ 30 giây cho mỗi lượt (hết giờ thì tự xem bài, không được thì tự bỏ bài), avatar có vòng đếm giờ, chip trượt vào pot và về tay người thắng, lá bài lật có hiệu ứng, bong bóng báo nước đi và biểu cảm nhanh gửi cho nhau.
 
-## Trang trí bàn
-
-Nút **Trang trí bàn** (hình mây tuyết) dưới bàn có công tắc **Tuyết rơi**: tuyết nhẹ bay trên bàn và phủ một lớp lên mép gỗ. Máy nhớ lựa chọn cho lần sau. Khi máy bật chế độ giảm chuyển động, tuyết đứng yên.
-
 ## Hỗ trợ người mới
 
 - Bấm nút **Gợi ý** dưới bàn để mở phần gợi ý, bấm **Đóng** để cất đi. Trong đó có công tắc bật/tắt viền vàng cho nút nên đi.
