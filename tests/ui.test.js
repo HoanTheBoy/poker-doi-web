@@ -1,0 +1,257 @@
+/* Chạy thử giao diện bằng jsdom: chơi chung một máy, luyện với máy, và hai "điện thoại" dùng chung một bàn giả lập. */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { JSDOM } = require('jsdom');
+
+const root = path.join(__dirname, '..');
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8')
+  .replace('<script src="src/poker.js"></script>', () => '<script>' + fs.readFileSync(path.join(root, 'src/poker.js'), 'utf8') + '</script>')
+  .replace('<script src="src/coach.js"></script>', () => '<script>' + fs.readFileSync(path.join(root, 'src/coach.js'), 'utf8') + '</script>')
+  .replace('<script src="src/link.js"></script>', () => '<script>' + fs.readFileSync(path.join(root, 'src/link.js'), 'utf8') + '</script>')
+  .replace(/<link[^>]+fonts[^>]+>/g, '');
+
+const opened = [];
+test.after(() => opened.forEach(w => w.close()));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* Bàn chung giả lập: hai cửa sổ cùng đọc/ghi một tài liệu. */
+function fakeServer() {
+  const docs = {}, subs = {};
+  const snap = p => ({ exists: p in docs, data: () => JSON.parse(JSON.stringify(docs[p])), metadata: { fromCache: false } });
+  return {
+    docs,
+    claudeFor(uid, name) {
+      return {
+        use: async n => {
+          if (n === 'db') return {
+            doc: p => ({
+              onSnapshot(fn) { (subs[p] = subs[p] || []).push(fn); setTimeout(() => fn(snap(p)), 5); return () => {}; },
+              async set(d) { docs[p] = JSON.parse(JSON.stringify(d)); for (const f of subs[p] || []) setTimeout(() => f(snap(p)), 5); }
+            })
+          };
+          if (n === 'user') return { id: async () => uid, profiles: async ids => Object.fromEntries(ids.map(i => [i, { name: i === 'u1' ? 'Lê Văn Một' : 'Trần Thị Hai' }])) };
+          return null;
+        }
+      };
+    }
+  };
+}
+
+function open(claude, opts) {
+  opts = opts || {};
+  const errors = [];
+  const dom = new JSDOM(html, {
+    runScripts: 'dangerously', pretendToBeVisual: true, url: opts.url || 'https://example.test/',
+    beforeParse(w) {
+      if (claude) w.claude = claude;
+      if (opts.rtc) {
+        w.RTCPeerConnection = opts.rtc;
+        for (const k of ['Blob', 'Response', 'CompressionStream', 'DecompressionStream', 'TextEncoder', 'TextDecoder']) w[k] = globalThis[k];
+      }
+      w.scrollTo = () => {};
+      w.addEventListener('error', e => errors.push(e.message));
+    }
+  });
+  const w = dom.window, d = w.document;
+  opened.push(w);
+  const btn = text => [...d.querySelectorAll('button')].find(b => !b.closest('.hide') && b.textContent.trim().startsWith(text));
+  const click = text => { const b = btn(text); assert.ok(b, 'không thấy nút ' + text); b.click(); };
+  return { w, d, errors, btn, click, text: id => d.getElementById(id).textContent };
+}
+
+async function playOut(page, pick) {
+  for (let i = 0; i < 60; i++) {
+    await sleep(60);
+    if (!page.d.getElementById('result').classList.contains('hide')) return;
+    const acts = [...page.d.querySelectorAll('#actions button')];
+    if (!acts.length) continue;
+    (pick ? pick(acts) : acts.find(b => /Xem bài|Theo/.test(b.textContent))).click();
+  }
+  throw new Error('ván không kết thúc');
+}
+
+test('chơi chung một máy: che bài khi đổi lượt, đi hết một ván', async () => {
+  const p = open(null);
+  await sleep(30);
+  p.click('Bắt đầu chơi chung');
+  p.click('Chia bài');
+  const cover = p.d.getElementById('cover');
+  assert.ok(!cover.classList.contains('hide'), 'phải che bài trước khi xem');
+  assert.match(cover.textContent, /Đưa máy cho Anh/);
+  assert.equal(p.d.querySelectorAll('#p-bot .card:not(.back):not(.slot)').length, 0);
+  p.click('Tôi là Anh');
+  assert.ok(cover.classList.contains('hide'));
+  assert.equal(p.d.querySelectorAll('#p-bot .card:not(.back)').length, 2, 'thấy 2 lá của mình');
+  assert.equal(p.d.querySelectorAll('#p-top .card.back').length, 2, 'bài đối thủ úp');
+  await sleep(400);
+  assert.match(p.text('coach'), /Bài của bạn: /);
+  assert.match(p.text('coach'), /Gợi ý: /);
+  assert.ok(p.d.querySelector('#actions .suggest'), 'nút gợi ý được tô viền');
+  p.click('Theo 10');
+  assert.match(cover.textContent, /Đưa máy cho Em/);
+  p.click('Tôi là Em');
+  p.click('Xem bài');
+  assert.equal(p.text('street'), 'Flop: 3 lá chung');
+  assert.equal(p.d.querySelectorAll('#board .card:not(.slot)').length, 3);
+  // Đi tiếp bằng xem bài cho tới hết.
+  for (let i = 0; i < 6; i++) {
+    if (!cover.classList.contains('hide')) cover.querySelector('button').click();
+    p.click('Xem bài');
+  }
+  assert.ok(!p.d.getElementById('result').classList.contains('hide'));
+  assert.match(p.text('result'), /thắng|Hoà/);
+  assert.equal(p.d.querySelectorAll('#p-top .card.back').length, 0, 'lật bài khi kết thúc');
+  assert.deepEqual(p.errors, []);
+});
+
+test('luyện với máy: máy tự đi, chơi được nhiều ván', async () => {
+  const p = open(null);
+  await sleep(30);
+  p.click('Luyện ngay');
+  p.click('Chia bài');
+  for (let h = 0; h < 3; h++) {
+    await playOut(p, acts => acts.find(b => /Xem bài|Theo/.test(b.textContent)));
+    const next = p.btn('Chia ván tiếp') || p.btn('Chơi trận mới');
+    next.click();
+    await sleep(1100);
+  }
+  assert.ok(p.d.getElementById('log').children.length >= 2);
+  assert.deepEqual(p.errors, []);
+});
+
+test('cửa sổ tố: thanh kéo, nút nhanh và xác nhận', async () => {
+  const p = open(null);
+  await sleep(30);
+  p.click('Luyện ngay');
+  p.click('Chia bài');
+  await sleep(1200);
+  const raise = p.btn('Tố') || p.btn('Cược');
+  if (!raise) return; // máy có thể đã tất tay
+  raise.click();
+  assert.ok(!p.d.getElementById('raisebox').classList.contains('hide'));
+  p.click('Tất tay');
+  assert.match(p.text('raise-val'), /tất tay/);
+  p.click('Xác nhận');
+  assert.ok(p.d.getElementById('raisebox').classList.contains('hide'));
+  assert.deepEqual(p.errors, []);
+});
+
+test('học luật: đi qua đủ các bước', async () => {
+  const p = open(null);
+  await sleep(30);
+  p.click('Học luật');
+  assert.match(p.text('step-title'), /Bước 1/);
+  for (let i = 0; i < 5; i++) p.click('Tiếp');
+  assert.match(p.text('step-title'), /Bước 6/);
+  assert.equal(p.d.querySelectorAll('#ranks .rank').length, 9);
+  p.click('Ra bàn chơi');
+  assert.ok(!p.d.getElementById('lobby').classList.contains('hide'));
+});
+
+test('hai điện thoại: ngồi hai ghế, chung một ván, không thấy bài nhau', async () => {
+  const srv = fakeServer();
+  const A = open(srv.claudeFor('u1')), B = open(srv.claudeFor('u2'));
+  await sleep(80);
+  assert.match(A.text('online-status'), /Ngồi vào bàn/);
+  A.click('Ngồi vào bàn');
+  await sleep(80);
+  assert.match(B.text('seat-list'), /Một/);
+  B.click('Ngồi vào bàn');
+  await sleep(80);
+  assert.deepEqual(srv.docs['ban/chung'].seats, ['u1', 'u2']);
+  assert.match(A.text('p-top'), /Hai/);
+  assert.ok(!B.d.getElementById('play').classList.contains('hide'), 'B đã vào bàn');
+  A.click('Chia bài');
+  await sleep(80);
+  const g = JSON.parse(srv.docs['ban/chung'].g);
+  const aCards = g.hole[0], bCards = g.hole[1];
+  const shown = page => [...page.d.querySelectorAll('#play .card:not(.back):not(.slot)')].map(e => e.getAttribute('aria-label'));
+  const label = c => (c[0] === 'T' ? '10' : c[0]) + ' ' + { s: 'bích', h: 'cơ', d: 'rô', c: 'chuồn' }[c[1]];
+  for (const c of aCards) assert.ok(!shown(B).includes(label(c)), 'B không được thấy bài của A');
+  for (const c of bCards) assert.ok(!shown(A).includes(label(c)), 'A không được thấy bài của B');
+  assert.equal(A.d.querySelectorAll('#p-bot .card:not(.back)').length, 2);
+  // Đi hết ván, mỗi bên chỉ bấm khi tới lượt mình.
+  for (let i = 0; i < 20; i++) {
+    await sleep(60);
+    const doc = JSON.parse(srv.docs['ban/chung'].g);
+    if (doc.street === 'done') break;
+    const page = doc.toAct === 0 ? A : B, otherPage = doc.toAct === 0 ? B : A;
+    assert.equal(otherPage.d.querySelectorAll('#actions button').length, 0, 'người không tới lượt không có nút');
+    const b = [...page.d.querySelectorAll('#actions button')].find(x => /Xem bài|Theo/.test(x.textContent));
+    assert.ok(b, 'người tới lượt có nút');
+    b.click();
+  }
+  await sleep(80);
+  assert.equal(JSON.parse(srv.docs['ban/chung'].g).street, 'done');
+  assert.equal(A.text('pot'), B.text('pot'));
+  assert.ok(!A.d.getElementById('result').classList.contains('hide'));
+  assert.ok(!B.d.getElementById('result').classList.contains('hide'));
+  assert.deepEqual(A.errors, []); assert.deepEqual(B.errors, []);
+});
+
+test('không có Claude: chế độ hai điện thoại báo rõ, chế độ khác vẫn dùng được', async () => {
+  const p = open(null);
+  await sleep(50);
+  assert.match(p.text('online-status'), /chỉ chạy khi mở trang trong Claude/);
+});
+
+test('nối thẳng hai máy (WebRTC thật qua máy giả lập): mời, trả lời, chơi hết ván, khách không nhận bài của chủ bàn', async () => {
+  let rtc;
+  try { rtc = require('node-datachannel/polyfill').RTCPeerConnection; } catch (e) { return; } // thiếu thư viện thì bỏ qua
+  const A = open(null, { rtc });
+  await sleep(50);
+  A.d.getElementById('p2p-name').value = 'Một';
+  A.click('Tạo bàn mới');
+  for (let i = 0; i < 100 && !A.d.getElementById('invite').value; i++) await sleep(50);
+  const invite = A.d.getElementById('invite').value;
+  assert.match(invite, /#join=z/);
+  const B = open(null, { rtc, url: invite });
+  for (let i = 0; i < 100 && !B.d.getElementById('answer-out').value; i++) await sleep(50);
+  B.d.getElementById('p2p-name').value = 'Hai';
+  A.d.getElementById('answer-in').value = 'Mã của mình nè: ' + B.d.getElementById('answer-out').value;
+  A.click('Kết nối');
+  const inPlay = pg => !pg.d.getElementById('play').classList.contains('hide');
+  for (let i = 0; i < 300 && !(inPlay(A) && inPlay(B)); i++) await sleep(50);
+  assert.ok(!A.d.getElementById('play').classList.contains('hide'), 'chủ bàn vào bàn');
+  assert.ok(!B.d.getElementById('play').classList.contains('hide'), 'khách vào bàn');
+  await sleep(100);
+  assert.match(A.text('p-top'), /Hai/);
+  assert.match(B.text('p-top'), /Một/);
+  B.click('Chia bài'); // khách nhờ chủ bàn chia
+  await sleep(200);
+  assert.equal(A.d.querySelectorAll('#p-bot .card:not(.back):not(.slot)').length, 2);
+  assert.equal(B.d.querySelectorAll('#p-bot .card:not(.back):not(.slot)').length, 2);
+  assert.equal(B.d.querySelectorAll('#p-top .card.back').length, 2);
+  const aCards = [...A.d.querySelectorAll('#p-bot .card')].map(e => e.getAttribute('aria-label'));
+  const seenByB = () => [...B.d.querySelectorAll('#play .card:not(.back):not(.slot)')].map(e => e.getAttribute('aria-label'));
+  let done = false;
+  for (let i = 0; i < 40 && !done; i++) {
+    await sleep(120);
+    done = !A.d.getElementById('result').classList.contains('hide') && !B.d.getElementById('result').classList.contains('hide');
+    if (done) break;
+    const showdownSoon = false;
+    if (!showdownSoon) for (const c of aCards) assert.ok(!seenByB().includes(c) || !B.d.getElementById('result').classList.contains('hide'), 'khách không thấy bài chủ bàn trước khi lật');
+    for (const page of [A, B]) {
+      const b = [...page.d.querySelectorAll('#actions button')].find(x => /Xem bài|Theo/.test(x.textContent));
+      if (b) { b.click(); break; }
+    }
+  }
+  assert.ok(done, 'ván kết thúc ở cả hai máy');
+  assert.equal(A.text('pot'), B.text('pot'));
+  B.click('😂');
+  await sleep(200);
+  assert.equal(A.text('bub-top'), '😂');
+  assert.deepEqual(A.errors, []); assert.deepEqual(B.errors, []);
+  for (const p of [A, B]) p.w.close();
+});
+
+test('trong Claude: chế độ nối thẳng chỉ đường sang bản web', async () => {
+  const srv = fakeServer();
+  const p = open(srv.claudeFor('u1'));
+  await sleep(50);
+  assert.ok(!p.d.getElementById('p2p-off').classList.contains('hide'));
+  assert.match(p.text('web-link'), /github\.io/);
+  assert.ok(!p.d.getElementById('claude-panel').classList.contains('hide'));
+});
