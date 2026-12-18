@@ -97,7 +97,6 @@ dl{margin:0}dt{font-weight:700;margin-top:10px}dd{margin:2px 0 0}
 @keyframes flip{from{transform:perspective(600px) rotateY(90deg) translateY(-6px) scale(.92);opacity:.4}to{transform:none;opacity:1}}
 .chip{position:fixed;left:0;top:0;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle,#fff 0 28%,var(--gold) 30% 62%,#b8860b 64%);box-shadow:0 1px 2px #0006;z-index:8;pointer-events:none;will-change:transform,opacity;transition:transform .55s cubic-bezier(.2,.8,.2,1),opacity .55s}
 .bubble{position:absolute;right:14px;background:#fff;color:#1b1b1b;border-radius:16px;padding:5px 12px;font-weight:700;font-size:15px;white-space:nowrap;z-index:3;box-shadow:0 2px 6px #0004;animation:pop .34s cubic-bezier(.34,1.56,.64,1)}
-#bub-top{top:-16px}#bub-bot{bottom:-16px}
 .bubble.big{font-size:30px;padding:2px 10px}
 @keyframes pop{from{transform:scale(.6) translateY(6px);opacity:0}to{transform:none;opacity:1}}
 .bubble.out{animation:bye .22s ease-in both}
@@ -143,6 +142,18 @@ main:has(#play:not(.hide)){padding-bottom:0}
 .mid{padding:6px 0}
 .who .net{display:block;font-size:12px;font-weight:700;opacity:.85;font-variant-numeric:tabular-nums}.who .net.up{color:#9ff0c4}.who .net.down{color:#ffb3a8}
 .topup{justify-content:center}.topup button{flex:0 1 auto}.result .ghost{color:#fff;border-color:#ffffff59}
+.seat{position:relative}
+.seat .bubble{top:-14px;right:2px}
+.opps{display:flex;justify-content:space-around;gap:6px;align-items:flex-start}
+.opps .seat{flex:1 1 0;display:flex;flex-direction:column;align-items:center}
+.opps .player{flex-direction:column;gap:4px;padding:2px 0}
+.opps .seatid{flex-direction:column;gap:2px}
+.opps.many .ava{width:40px;height:40px;font-size:18px}
+.opps.many .who{min-width:0}.opps.many .who b{font-size:14px}.opps.many .who span{font-size:12px}
+.opps.many .card{width:34px;height:48px;padding:3px 0 0 4px}.opps.many .card b{font-size:14px}.opps.many .card i{font-size:10px}.opps.many .card::after{font-size:18px;right:3px;bottom:2px}
+.opps.many .hand{gap:3px;justify-content:center}
+.player.out{opacity:.45}.player.sitout{opacity:.35}
+.me .player{flex-wrap:nowrap}
 .dock{position:sticky;bottom:0;z-index:4;display:flex;flex-direction:column;gap:10px;padding:12px 0 calc(10px + env(safe-area-inset-bottom));margin-top:auto;background:linear-gradient(#05261a00,#05261af2 28%)}
 .dock .actions,.dock #hand-buttons,.dock .tools{margin:0}
 /* Lá bài: chỉ số ở góc trên, chất lớn ở góc dưới, như bài thật */
@@ -178,14 +189,15 @@ main:has(#play:not(.hide)){padding-bottom:0}
    <p>Texas Hold'em cho hai người. Bật gợi ý để biết mình đang có bài gì và nên đi nước nào.</p>
   </div>
   <div class="panel" id="p2p-panel">
-   <h2>Chơi trên hai điện thoại</h2>
-   <p class="muted" id="p2p-status">Hai máy nối thẳng với nhau, không cần tài khoản. Một người tạo bàn và gửi link mời, người kia mở link rồi gửi lại mã trả lời.</p>
+   <h2>Chơi trên nhiều điện thoại</h2>
+   <p class="muted" id="p2p-status">Tối đa 4 người, máy nối thẳng với nhau, không cần tài khoản. Một người tạo bàn và gửi link mời cho từng người, mỗi người mở link rồi gửi lại mã trả lời.</p>
    <div id="p2p-off" class="hide"><p>Trong trang này không nối thẳng hai máy được. Mở bản web để chơi không cần tài khoản: <a id="web-link" target="_blank" rel="noopener"></a></p></div>
    <div id="p2p-on">
     <label for="p2p-name">Tên của bạn</label>
     <input type="text" id="p2p-name" maxlength="16" placeholder="Ví dụ: Anh">
     <div id="host-start" class="btnrow"><button class="primary" id="btn-host">Tạo bàn mới</button></div>
     <div id="host-box" class="hide">
+     <p class="muted" id="host-who"></p>
      <p><b>1.</b> Gửi link mời cho người ấy (Zalo, Messenger…).</p>
      <textarea id="invite" readonly rows="3" aria-label="Link mời"></textarea>
      <div class="btnrow"><button class="primary" id="btn-share-invite">Gửi link mời</button><button class="ghost" id="btn-copy-invite">Sao chép</button></div>
@@ -193,6 +205,7 @@ main:has(#play:not(.hide)){padding-bottom:0}
      <textarea id="answer-in" rows="3" aria-label="Mã trả lời"></textarea>
      <div class="btnrow"><button class="primary" id="btn-connect">Kết nối</button></div>
     </div>
+    <div id="host-more" class="btnrow hide"><button class="ghost" id="btn-more">Mời thêm người</button><button class="primary" id="btn-to-table">Vào bàn</button></div>
     <div id="guest-box" class="hide">
      <p><b>Gửi mã này lại cho người tạo bàn.</b> Trang sẽ tự vào bàn khi họ dán mã xong.</p>
      <textarea id="answer-out" readonly rows="3" aria-label="Mã trả lời của bạn"></textarea>
@@ -220,15 +233,21 @@ main:has(#play:not(.hide)){padding-bottom:0}
   <div class="panel">
    <h2>Chơi chung một máy</h2>
    <p class="muted">Chuyền điện thoại cho nhau. Bài được che lại mỗi khi đổi lượt.</p>
+   <label for="count">Số người</label>
+   <select id="count"><option value="2">2 người</option><option value="3">3 người</option><option value="4">4 người</option></select>
    <div class="row">
     <div><label for="name0">Người chơi 1</label><input type="text" id="name0" maxlength="16" value="Anh"></div>
     <div><label for="name1">Người chơi 2</label><input type="text" id="name1" maxlength="16" value="Em"></div>
+    <div class="hide" id="nbox2"><label for="name2">Người chơi 3</label><input type="text" id="name2" maxlength="16" value="Ba"></div>
+    <div class="hide" id="nbox3"><label for="name3">Người chơi 4</label><input type="text" id="name3" maxlength="16" value="Bốn"></div>
    </div>
    <button class="big" id="btn-local"><b>Bắt đầu chơi chung</b><small>Mỗi người 1.000 chip ảo, hết thì nạp thêm, mù 10/20</small></button>
   </div>
   <div class="panel">
    <h2>Luyện với máy</h2>
    <p class="muted">Tập một mình trước khi chơi thật. Máy đi theo gợi ý, thỉnh thoảng tố bất ngờ.</p>
+   <label for="bots">Số máy cùng bàn</label>
+   <select id="bots"><option value="1">1 máy (bàn 2 người)</option><option value="2">2 máy (bàn 3 người)</option><option value="3">3 máy (bàn 4 người)</option></select>
    <button class="big" id="btn-bot"><b>Luyện ngay</b><small>Gợi ý luôn bật sẵn</small></button>
   </div>
  </section>
@@ -236,18 +255,14 @@ main:has(#play:not(.hide)){padding-bottom:0}
  <!-- Bàn chơi -->
  <section id="play" class="hide">
   <div class="table" id="felt">
-   <div class="bubble hide" id="bub-top" aria-live="polite"></div>
-   <div class="player" id="p-top"></div>
-   <div class="bet" id="bet-top"></div>
+   <div class="opps" id="opps"></div>
    <div class="mid">
     <div class="board" id="board"></div>
     <div class="pot" id="pot"></div>
     <div class="street" id="street"></div>
     <div class="msg" id="msg" aria-live="polite"></div>
    </div>
-   <div class="bet" id="bet-bot"></div>
-   <div class="player" id="p-bot"></div>
-   <div class="bubble hide" id="bub-bot" aria-live="polite"></div>
+   <div class="seat me" id="me"></div>
    <div id="result" class="result hide"></div>
   </div>
   <div class="dock">
@@ -325,7 +340,9 @@ function boot(saved) {
   if (saved && saved.app) Object.assign(app, saved.app);
   const n = store.get('names', null);
   if (n && !(saved && saved.app)) app.names = n;
-  $('name0').value = app.names[0]; $('name1').value = app.names[1];
+  app.names.forEach((v, i) => { if ($('name' + i)) $('name' + i).value = v; });
+  $('count').value = String(Math.max(2, Math.min(4, app.names.length)));
+  showNameBoxes();
   if (app.mode === 'online' || app.mode === 'p2p') { app.mode = null; app.view = 'lobby'; app.game = null; }
   setupP2P();
   renderRules();
@@ -436,57 +453,98 @@ function enterOnline() {
 
 /* ---------- Nối thẳng hai máy (bản web, không cần tài khoản) ---------- */
 const WEB_URL = 'https://hoantheboy.github.io/poker-doi-web/';
-const p2p = { seat: -1, ch: null, open: false, pending: false, names: ['', ''], hosting: null, joining: false };
+/* Chủ bàn (ghế 0) nối riêng với từng người (hình sao), giữ bộ bài và chỉ gửi cho mỗi người bài của họ. */
+const p2p = { seat: -1, ch: null, open: false, pending: false, names: ['', '', '', ''], hosting: null, joining: false, peers: [] };
 const inClaude = !!window.claude;
 const canP2P = !inClaude && !!window.RTCPeerConnection && !!window.Link;
 
 function myName() { return ($('p2p-name').value.trim() || '').slice(0, 16); }
-function p2pSend(m) { try { if (p2p.ch && p2p.open) p2p.ch.send(JSON.stringify(m)); } catch (e) {} }
-function p2pSync() { if (p2p.seat === 0) p2pSend({ t: 'state', g: Link.viewFor(app.game, 1), names: p2p.names }); }
+function chSend(ch, m) { try { if (ch && ch.readyState === 'open') ch.send(JSON.stringify(m)); } catch (e) {} }
+/* Khách gửi cho chủ bàn; chủ bàn gửi cho mọi người. */
+function p2pSend(m) {
+  if (p2p.seat === 0) p2p.peers.forEach(pr => pr && pr.open && chSend(pr.ch, m));
+  else if (p2p.open) chSend(p2p.ch, m);
+}
+function p2pSync() {
+  if (p2p.seat !== 0) return;
+  p2p.peers.forEach((pr, seat) => { if (pr && pr.open) chSend(pr.ch, { t: 'state', g: Link.viewFor(app.game, seat), names: p2p.names, you: seat, size: tableSize() }); });
+}
+function peerCount() { return p2p.peers.filter(pr => pr && pr.open).length; }
+/* Số ghế = chủ bàn và những người đã từng vào (link mời chưa ai mở thì chưa tính). */
+function tableSize() { let n = 1; p2p.peers.forEach((pr, i) => { if (pr && pr.joined) n = Math.max(n, i + 1); }); return n; }
+function freeSeat() { for (let i = 1; i < 4; i++) if (!p2p.peers[i] || !p2p.peers[i].joined) return i; return -1; }
 function p2pStatus(t) { $('p2p-status').textContent = t; }
 
-/* Gắn kênh dữ liệu đã nối: chủ bàn ngồi ghế 1, khách ngồi ghế 2. */
-function attachChannel(ch, seat) {
-  p2p.ch = ch; p2p.seat = seat;
+/* Chủ bàn: một kênh riêng cho mỗi người vào sau. */
+function attachPeer(ch, seat) {
+  const pr = p2p.peers[seat] = { ch, open: false };
   const opened = () => {
-    p2p.open = true;
-    p2p.names[seat] = myName() || (seat === 0 ? 'Chủ bàn' : 'Khách');
+    pr.open = true; pr.joined = true;
+    p2p.seat = 0; p2p.open = true;
+    p2p.names[0] = myName() || 'Chủ bàn';
     store.set('p2p-name', myName());
     if (app.mode !== 'p2p') app.game = null; // chủ bàn nối lại thì giữ ván đang chơi
     app.mode = 'p2p'; app.cover = null;
-    p2pStatus('Đã nối với người ấy. Về sảnh bất cứ lúc nào để quay lại bàn.');
-    p2pSend({ t: 'hello', name: p2p.names[seat] });
+    // Người mới vào giữa trận: thêm ghế sau ván đang chơi, chip người cũ giữ nguyên.
+    growTable();
+    $('host-box').classList.add('hide');
+    $('host-more').classList.toggle('hide', false);
+    $('btn-more').classList.toggle('hide', freeSeat() < 0);
+    p2pStatus('Đã có ' + (peerCount() + 1) + ' người ở bàn. Mời thêm người hoặc vào bàn để chơi.');
     p2pSync();
     show('play');
   };
-  ch.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } onP2P(m); };
+  ch.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } onPeer(m, seat); };
+  ch.onclose = () => { if (p2p.peers[seat] === pr) { pr.open = false; render(); } };
+  if (ch.readyState === 'open') opened(); else ch.onopen = opened;
+}
+function growTable() {
+  const g = app.game;
+  if (!g || (g.street !== 'done' && g.street !== 'idle')) return;
+  let next = g;
+  while ((next.n || next.stacks.length) < tableSize()) next = P.addSeat(next);
+  if (next !== g) app.game = next;
+}
+/* Khách: một kênh tới chủ bàn. Chủ bàn cho biết mình ngồi ghế nào. */
+function attachGuest(ch) {
+  p2p.ch = ch; p2p.seat = -1;
+  const opened = () => {
+    p2p.open = true;
+    store.set('p2p-name', myName());
+    app.mode = 'p2p'; app.cover = null; app.game = null;
+    p2pStatus('Đã nối với chủ bàn. Về sảnh bất cứ lúc nào để quay lại bàn.');
+    chSend(ch, { t: 'hello', name: myName() || 'Khách' });
+    show('play');
+  };
+  ch.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } onHost(m); };
   ch.onclose = () => { if (p2p.ch === ch) { p2p.open = false; render(); } };
   if (ch.readyState === 'open') opened(); else ch.onopen = opened;
 }
 
-function onP2P(m) {
-  const other = 1 - p2p.seat;
-  if (m.t === 'hello' && typeof m.name === 'string') { p2p.names[other] = m.name.slice(0, 16); p2pSync(); render(); return; }
-  if (m.t === 'emote' && EMOTES.includes(m.e)) { bubble(other, m.e, true); return; }
-  if (p2p.seat === 1) {
-    if (m.t === 'state') {
-      const before = app.game;
-      app.game = m.g;
-      p2p.pending = false;
-      if (Array.isArray(m.names)) p2p.names = [String(m.names[0] || '').slice(0, 16), p2p.names[1]];
-      if (m.g && m.g.toAct === 1 && (!before || before.toAct !== 1 || before.v !== m.g.v)) buzz();
-      app.raising = false;
-      render();
-    }
-    return;
+function onHost(m) {
+  if (m.t === 'emote' && EMOTES.includes(m.e) && m.seat >= 0 && m.seat < 4) { bubble(m.seat, m.e, true); return; }
+  if (m.t === 'state') {
+    const before = app.game;
+    if (m.you >= 1 && m.you <= 3) p2p.seat = m.you;
+    if (m.size >= 2 && m.size <= 4) p2p.size = m.size;
+    app.game = m.g;
+    p2p.pending = false;
+    if (Array.isArray(m.names)) p2p.names = m.names.slice(0, 4).map(x => String(x || '').slice(0, 16));
+    if (m.g && m.g.toAct === p2p.seat && (!before || before.toAct !== p2p.seat || before.v !== m.g.v)) buzz();
+    app.raising = false;
+    render();
   }
-  // Chủ bàn giữ ván thật, kiểm tra nước đi của khách.
+}
+/* Chủ bàn giữ ván thật, kiểm tra từng nước đi của khách. */
+function onPeer(m, from) {
+  if (m.t === 'hello' && typeof m.name === 'string') { p2p.names[from] = m.name.slice(0, 16) || ('Khách ' + from); p2pSync(); render(); return; }
+  if (m.t === 'emote' && EMOTES.includes(m.e)) { bubble(from, m.e, true); p2pSend({ t: 'emote', e: m.e, seat: from }); return; }
   const g = app.game;
-  if (m.t === 'act' && g && g.toAct === 1 && m.a && typeof m.a.type === 'string') {
+  if (m.t === 'act' && g && g.toAct === from && m.a && typeof m.a.type === 'string') {
     try { commit(P.act(g, { type: m.a.type, to: m.a.to })); } catch (e) { p2pSync(); }
   } else if (m.t === 'deal' && (!g || g.street === 'done')) dealNext();
   else if (m.t === 'reset') { app.game = null; render(); p2pSync(); }
-  else if (m.t === 'topup' && g && (g.street === 'done' || g.street === 'idle')) commit(P.topUp(g, 1));
+  else if (m.t === 'topup' && g && (g.street === 'done' || g.street === 'idle') && from < (g.n || g.stacks.length)) commit(P.topUp(g, from));
   else p2pSync(); // nước đi không hợp lệ: gửi lại ván hiện tại để khách mở khoá nút
 }
 
@@ -500,16 +558,25 @@ async function startHost() {
   try {
     $('btn-host').disabled = true;
     p2pStatus('Đang tạo link mời…');
-    const hst = await Link.host();
-    p2p.hosting = hst;
-    $('answer-in').value = '';
-    const base = location.href.split('#')[0];
-    $('invite').value = base + '#join=' + hst.code;
-    $('host-box').classList.remove('hide');
-    p2pStatus('Bàn đã tạo. Làm theo 2 bước bên dưới.');
-    attachChannel(hst.channel, 0);
+    await newInvite();
+    $('host-start').classList.add('hide');
   } catch (e) { p2pStatus('Không tạo được bàn: ' + e.message); }
   finally { $('btn-host').disabled = false; }
+}
+/* Mỗi người vào sau có một link mời riêng, cho ghế trống kế tiếp. */
+async function newInvite() {
+  const seat = freeSeat();
+  if (seat < 0) return;
+  const hst = await Link.host();
+  p2p.hosting = hst;
+  $('answer-in').value = '';
+  const base = location.href.split('#')[0];
+  $('invite').value = base + '#join=' + hst.code;
+  $('host-box').classList.remove('hide');
+  $('host-more').classList.add('hide');
+  $('host-who').textContent = 'Mời người thứ ' + (seat + 1) + ' (bàn tối đa 4 người).';
+  p2pStatus('Bàn đã tạo. Làm theo 2 bước bên dưới.');
+  attachPeer(hst.channel, seat);
 }
 async function connectAnswer() {
   if (!p2p.hosting) return;
@@ -526,7 +593,7 @@ async function startJoin(invite) {
     $('guest-box').classList.remove('hide');
     $('host-start').classList.add('hide');
     p2pStatus('Gần xong. Gửi mã trả lời cho người tạo bàn.');
-    attachChannel(await j.channel, 1);
+    attachGuest(await j.channel);
   } catch (e) { p2pStatus('Không đọc được link mời: ' + e.message); }
   finally { p2p.joining = false; }
 }
@@ -542,22 +609,22 @@ function setupP2P() {
 
 /* ---------- Điều khiển ván ---------- */
 function viewSeat() {
-  if (app.mode === 'p2p') return p2p.seat;
+  if (app.mode === 'p2p') return Math.max(0, p2p.seat);
   if (app.mode === 'online') return Math.max(0, mySeatOnline());
   if (app.mode === 'bot') return 0;
   return app.shown;
 }
 function names() {
-  if (app.mode === 'p2p') return [p2p.names[0] || 'Chủ bàn', p2p.names[1] || 'Khách'];
+  if (app.mode === 'p2p') return p2p.names.map((x, i) => x || (i === 0 ? 'Chủ bàn' : 'Khách ' + i));
   if (app.mode === 'online') return [onlineName(0), onlineName(1)];
-  if (app.mode === 'bot') return [app.names[0] || 'Bạn', 'Máy'];
+  if (app.mode === 'bot') return [app.names[0] || 'Bạn'].concat(app.bots > 1 ? ['Máy 1', 'Máy 2', 'Máy 3'] : ['Máy']);
   return app.names;
 }
 function canIAct() {
   const g = app.game;
   if (!g || g.toAct === null || g.street === 'done') return false;
   if (app.mode === 'online') return g.toAct === mySeatOnline();
-  if (app.mode === 'p2p') return p2p.open && !p2p.pending && g.toAct === p2p.seat;
+  if (app.mode === 'p2p') return p2p.open && !p2p.pending && p2p.seat >= 0 && g.toAct === p2p.seat;
   if (app.mode === 'bot') return g.toAct === 0;
   return app.cover === null && g.toAct === app.shown;
 }
@@ -583,7 +650,7 @@ async function commit(next) {
 
 function doAction(a) {
   if (!canIAct()) return;
-  if (app.mode === 'p2p' && p2p.seat === 1) {
+  if (app.mode === 'p2p' && p2p.seat !== 0) {
     // Khách gửi nước đi cho máy chủ bàn, máy chủ bàn kiểm tra và gửi lại ván mới.
     app.raising = false;
     p2p.pending = true;
@@ -595,23 +662,27 @@ function doAction(a) {
 }
 
 function dealNext() {
-  if (app.mode === 'p2p' && p2p.seat === 1) { p2pSend({ t: 'deal' }); return; }
+  if (app.mode === 'p2p' && p2p.seat !== 0) { p2pSend({ t: 'deal' }); return; }
   let g = app.game;
-  if (g && app.mode === 'bot' && g.stacks[1] === 0) g = P.topUp(g, 1); // máy hết chip thì tự nạp
-  if (!g) g = P.newMatch({ stack: 1000 });
-  if (g.winner !== null) return; // một người hết chip: nạp thêm rồi chia tiếp, không đặt lại chip về 1.000
+  const size = app.mode === 'p2p' ? tableSize() : app.mode === 'bot' ? (app.bots || 1) + 1 : app.mode === 'local' ? app.names.length : 2;
+  if (!g) g = P.newMatch({ stack: 1000, seats: size });
+  if (app.mode === 'p2p') { app.game = g; growTable(); g = app.game; }
+  if (app.mode === 'bot') g.stacks.forEach((c, p) => { if (p > 0 && c === 0) g = P.topUp(g, p); }); // máy hết chip thì tự nạp
+  if (g.winner !== null || (app.mode === 'bot' && g.stacks[0] === 0)) return; // một người hết chip: nạp thêm rồi chia tiếp, không đặt lại chip về 1.000
   const next = P.startHand(g);
   if (app.mode === 'local') { app.cover = next.street === 'done' ? null : next.toAct; app.shown = next.toAct === null ? app.shown : next.toAct; }
   commit(next);
 }
 
+/* Ván đang hiện trên máy này (dùng khi chạy thử). */
+function currentGame() { return app.game; }
 function botTurn() {
   const g = app.game;
-  if (!g || g.toAct !== 1 || g.street === 'done') return;
+  if (!g || g.toAct === null || g.toAct === 0 || g.street === 'done') return;
   setTimeout(() => {
     if (app.mode !== 'bot' || app.game !== g) return;
-    try { commit(P.act(g, C.botMove(g, 1))); } catch (e) { commit(P.act(g, { type: P.legalActions(g).canCheck ? 'check' : 'fold' })); }
-  }, 900);
+    try { commit(P.act(g, C.botMove(g, g.toAct))); } catch (e) { commit(P.act(g, { type: P.legalActions(g).canCheck ? 'check' : 'fold' })); }
+  }, window.__pokerBotMs || (seatCount(g) > 2 ? 650 : 900)); // nhiều máy thì nghĩ nhanh hơn chút cho đỡ chờ
 }
 
 /* ---------- Vẽ màn hình ---------- */
@@ -648,7 +719,7 @@ function renderLobby() {
   $('btn-leave').classList.toggle('hide', mine < 0);
 }
 
-const AVA = ['#e0703a', '#4f7fe0'];
+const AVA = ['#e0703a', '#4f7fe0', '#2f9e66', '#a45bd0'];
 let faces = { hand: -1, seen: new Set() };
 /* Lá vừa được lật trong ván này thì có hiệu ứng lật. */
 function fresh(g, key) {
@@ -658,33 +729,66 @@ function fresh(g, key) {
   faces.seen.add(key);
   return true;
 }
+/* Bàn có 2 đến 4 ghế. Mình luôn ngồi dưới, các người khác xếp trên theo chiều kim đồng hồ. */
+function seatCount(g) {
+  if (g) return g.n || g.stacks.length;
+  if (app.mode === 'p2p') return Math.max(2, p2p.seat === 0 ? tableSize() : p2p.size || 2);
+  if (app.mode === 'bot') return (app.bots || 1) + 1;
+  if (app.mode === 'local') return Math.max(2, app.names.length);
+  return 2;
+}
+function oppOrder(g) {
+  const n = seatCount(g), vs = viewSeat();
+  return Array.from({ length: n - 1 }, (_, i) => (vs + 1 + i) % n);
+}
+let slotKey = '';
+/* Chỉ dựng lại khung ghế khi số ghế hoặc ghế của mình đổi, để bong bóng không bị mất. */
+function ensureSlots(g) {
+  const vs = viewSeat(), opps = oppOrder(g), key = vs + ':' + opps.join(',');
+  if (key === slotKey && $('p-' + vs)) return;
+  slotKey = key;
+  const slot = (s, me) => h('div', { class: 'seat', id: 'slot-' + s },
+    h('div', { class: 'bubble hide', id: 'bub-' + s, 'aria-live': 'polite' }),
+    me ? h('div', { class: 'bet', id: 'bet-' + s }) : null,
+    h('div', { class: 'player', id: 'p-' + s }),
+    me ? null : h('div', { class: 'bet', id: 'bet-' + s }));
+  $('opps').className = 'opps' + (opps.length > 1 ? ' many' : ' one');
+  $('opps').replaceChildren(...opps.map(o => slot(o, false)));
+  $('me').replaceChildren(slot(vs, true));
+}
 function seatBlock(g, seat, top) {
   const n = names(), vs = viewSeat();
   const spectator = app.mode === 'online' && mySeatOnline() < 0;
-  const reveal = g && (seat === vs && !spectator && (app.mode !== 'local' || app.cover === null) ||
-    (g.street === 'done' && g.result && g.result.type === 'showdown'));
-  const winCards = g && g.street === 'done' && g.result && g.result.hands && g.result.winners.includes(seat) && g.result.hands[seat] ? g.result.hands[seat].cards : [];
-  const cards = g && g.hole[seat].length
-    ? g.hole[seat].map((c, i) => card(reveal ? c : '?', { lg: !top, win: winCards.includes(c), flip: reveal && fresh(g, 'h' + seat + i + c) }))
-    : [card(null, { lg: !top }), card(null, { lg: !top })];
+  const shownAtEnd = g && g.street === 'done' && g.result && g.result.type === 'showdown' && g.result.hands && g.result.hands[seat];
+  const reveal = g && (seat === vs && !spectator && (app.mode !== 'local' || app.cover === null) || !!shownAtEnd);
+  const winCards = shownAtEnd && g.result.winners.includes(seat) ? g.result.hands[seat].cards : [];
+  const folded = g && Array.isArray(g.folded) ? !!g.folded[seat] : g && g.folded === seat;
+  const sitout = g && Array.isArray(g.inHand) && g.street !== 'idle' && !g.inHand[seat];
+  const lg = !top;
+  const cards = sitout ? [] : g && g.hole[seat] && g.hole[seat].length
+    ? g.hole[seat].map((c, i) => card(reveal ? c : '?', { lg, win: winCards.includes(c), flip: reveal && fresh(g, 'h' + seat + i + c) }))
+    : [card(null, { lg }), card(null, { lg })];
   const turn = g && g.toAct === seat && g.street !== 'done';
   const nm = n[seat] || '?';
-  const ava = h('div', { class: 'ava', style: '--c:' + AVA[seat], 'aria-hidden': 'true' },
-    turn && timerOn() ? ring(g, top) : null,
+  const ava = h('div', { class: 'ava', style: '--c:' + AVA[seat % AVA.length], 'aria-hidden': 'true' },
+    turn && timerOn() ? ring(g, seat) : null,
     nm.trim().charAt(0).toUpperCase(),
     g && g.dealer === seat && g.street !== 'idle' ? h('span', { class: 'badge dbadge', title: 'Nhà cái' }, 'D') : null);
   const who = h('div', { class: 'who' },
     h('b', null, nm),
     h('span', null, g ? g.stacks[seat].toLocaleString('vi-VN') + ' chip' : ''),
     g ? netTag(g, seat) : null,
-    turn ? h('span', { style: 'display:block' }, seat === vs && canIAct() ? 'Đến lượt bạn ' : 'Đang nghĩ… ', timerOn() ? h('span', { class: 'secs', id: top ? 'secs-top' : 'secs-bot' }) : null) : null);
-  const id = h('div', { class: 'seatid', id: top ? 'seat-top' : 'seat-bot' }, ava, who);
+    folded && g.street !== 'done' ? h('span', { style: 'display:block' }, 'Đã bỏ bài') : null,
+    sitout ? h('span', { style: 'display:block' }, 'Chờ ván sau') : null,
+    turn ? h('span', { style: 'display:block' }, seat === vs && canIAct() ? 'Đến lượt bạn ' : 'Đang nghĩ… ', timerOn() ? h('span', { class: 'secs', id: 'secs-' + seat }) : null) : null);
+  const id = h('div', { class: 'seatid', id: 'seat-' + seat }, ava, who);
   const box = top ? [id, h('div', { class: 'hand' }, cards)] : [h('div', { class: 'hand' }, cards), id];
-  const el = top ? $('p-top') : $('p-bot');
-  el.className = 'player' + (turn ? ' turn' : '');
+  const el = $('p-' + seat);
+  if (!el) return;
+  el.className = 'player' + (turn ? ' turn' : '') + (folded ? ' out' : '') + (sitout ? ' sitout' : '');
   el.replaceChildren(...box);
   const b = g && g.bets[seat] ? h('span', null, 'Cược ' + g.bets[seat]) : '';
-  (top ? $('bet-top') : $('bet-bot')).replaceChildren(b);
+  $('bet-' + seat).replaceChildren(b);
 }
 
 /* Thắng thua thật, đã trừ chip nạp thêm. */
@@ -708,11 +812,11 @@ function clockStart(g) {
 }
 /* Vòng đếm giờ là một vòng SVG do CSS tự chạy (không cần JavaScript mỗi khung hình).
    Delay âm để vòng vẽ lại giữa chừng vẫn đúng chỗ. */
-function ring(g, top) {
+function ring(g, seat) {
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('class', 'ring');
-  svg.setAttribute('id', top ? 'ring-top' : 'ring-bot');
+  svg.setAttribute('id', 'ring-' + seat);
   svg.setAttribute('viewBox', '0 0 70 70');
   const c = document.createElementNS(NS, 'circle');
   c.setAttribute('cx', '35'); c.setAttribute('cy', '35'); c.setAttribute('r', '32'); c.setAttribute('pathLength', '100');
@@ -725,15 +829,17 @@ function tickClock() {
   const g = app.game;
   if (!g || g.toAct === null || g.street === 'done' || !timerOn() || app.view !== 'play') return;
   const left = Math.max(0, TURN_MS - (Date.now() - clockStart(g)));
-  const secs = $('secs-' + (g.toAct === viewSeat() ? 'bot' : 'top'));
+  const secs = $('secs-' + g.toAct);
   const t = Math.ceil(left / 1000) + 's';
   if (secs && secs.textContent !== t) secs.textContent = t;
-  // Hết giờ: tự xem bài nếu được, không thì bỏ bài. Chỉ máy của người tới lượt làm.
-  if (left === 0 && canIAct() && clock.fired !== key) {
-    clock.fired = key;
-    const L = P.legalActions(g);
+  // Hết giờ: tự xem bài nếu được, không thì bỏ bài. Máy của người tới lượt làm;
+  // chủ bàn làm thay cho người đã rớt mạng.
+  const gone = app.mode === 'p2p' && p2p.seat === 0 && g.toAct !== 0 && !(p2p.peers[g.toAct] && p2p.peers[g.toAct].open);
+  if (left === 0 && (canIAct() || gone) && clock.fired !== clock.key) {
+    clock.fired = clock.key;
+    const L = P.legalActions(g), a = { type: L.canCheck ? 'check' : 'fold' };
     flash('Hết giờ, tự ' + (L.canCheck ? 'xem bài' : 'bỏ bài'));
-    doAction({ type: L.canCheck ? 'check' : 'fold' });
+    if (gone) commit(P.act(g, a)); else doAction(a);
   }
 }
 setInterval(tickClock, 250);
@@ -774,8 +880,9 @@ function flyChips(fromEl, toEl, n) {
 }
 const bubTimers = {};
 function bubble(seat, text, big) {
-  const pos = seat === viewSeat() ? 'bot' : 'top';
+  const pos = seat;
   const el = $('bub-' + pos);
+  if (!el) return;
   el.textContent = text;
   el.className = 'bubble' + (big ? ' big' : '');
   clearTimeout(bubTimers[pos]);
@@ -791,20 +898,20 @@ function animate(g) {
   const p = prevG;
   prevG = g;
   if (!g || !p || app.view !== 'play') return;
-  const pos = s => s === viewSeat() ? 'bot' : 'top';
+  const pos = s => s, all = g.bets.map((_, s) => s);
   if (g.handNo === p.handNo) {
     if (g.log.length > p.log.length) {
       const last = g.log[g.log.length - 1];
       if (!/^đặt mù/.test(last.text)) bubble(last.seat, last.text.charAt(0).toUpperCase() + last.text.slice(1));
     }
-    [0, 1].forEach(s => {
+    all.forEach(s => {
       const grew = g.street === p.street ? g.bets[s] - p.bets[s] : g.committed[s] - p.committed[s];
       if (grew > 0) flyChips($('seat-' + pos(s)), $('bet-' + pos(s)), 2);
     });
-    if (g.street !== p.street && P.pot(p) + 0 > 0) [0, 1].forEach(s => { if (p.bets[s]) flyChips($('bet-' + pos(s)), $('pot'), 2); });
+    if (g.street !== p.street && P.pot(p) + 0 > 0) all.forEach(s => { if (p.bets[s]) flyChips($('bet-' + pos(s)), $('pot'), 2); });
     if (g.street === 'done' && p.street !== 'done' && g.result) g.result.winners.forEach(w => flyChips($('pot'), $('seat-' + pos(w)), 5));
   } else if (g.street !== 'idle') {
-    [0, 1].forEach(s => flyChips($('seat-' + pos(s)), $('bet-' + pos(s)), 1));
+    all.forEach(s => { if (g.bets[s]) flyChips($('seat-' + pos(s)), $('bet-' + pos(s)), 1); });
   }
 }
 
@@ -821,7 +928,7 @@ function sendEmote(e) {
     lastEmote = id;
     writeTable({ emote: JSON.stringify({ seat, e, id }) });
   }
-  if (app.mode === 'bot' && g && Math.random() < 0.5) setTimeout(() => bubble(1, EMOTES[Math.floor(Math.random() * EMOTES.length)], true), 1200);
+  if (app.mode === 'bot' && g && Math.random() < 0.5) setTimeout(() => bubble(1 + Math.floor(Math.random() * (seatCount(g) - 1)), EMOTES[Math.floor(Math.random() * EMOTES.length)], true), 1200);
 }
 function emotesOn() {
   return !!app.game && !(app.mode === 'local' && app.cover !== null) && !(app.mode === 'online' && mySeatOnline() < 0);
@@ -830,7 +937,8 @@ function emotesOn() {
 let coachKey = '', coachData = null, coachTimer;
 function renderTable() {
   const g = app.game, vs = viewSeat(), n = names();
-  seatBlock(g, 1 - vs, true);
+  ensureSlots(g);
+  oppOrder(g).forEach(o => seatBlock(g, o, true));
   seatBlock(g, vs, false);
   const winBoard = g && g.street === 'done' && g.result && g.result.hands ? g.result.winners.flatMap(w => g.result.hands[w] ? g.result.hands[w].cards : []) : [];
   const board = [0, 1, 2, 3, 4].map(i => card(g && g.board[i], { win: g && winBoard.includes(g.board[i]), flip: !!(g && g.board[i]) && fresh(g, 'b' + i + g.board[i]) }));
@@ -874,7 +982,7 @@ function renderTable() {
 function statusLine(g, n) {
   if (app.mode === 'p2p' && !p2p.open) return 'Mất kết nối với người kia. Về sảnh để nối lại.';
   if (!g) {
-    if (app.mode === 'p2p') return p2p.seat === 0 ? 'Đã nối. Bấm chia bài để bắt đầu.' : 'Đã nối. Chờ chia bài hoặc tự bấm chia bài.';
+    if (app.mode === 'p2p') return p2p.seat === 0 ? 'Đã có ' + (peerCount() + 1) + ' người. Bấm chia bài để bắt đầu, hoặc về sảnh để mời thêm người.' : 'Đã nối. Chờ chia bài hoặc tự bấm chia bài.';
     if (app.mode === 'online') {
       const s = seats();
       return s.every(Boolean) ? 'Đủ hai người. Bấm chia bài để bắt đầu.' : 'Đang chờ người ấy ngồi vào ghế còn lại…';
@@ -909,7 +1017,7 @@ function renderActions(g) {
 function renderHandButtons(g) {
   const canDeal = !g || g.street === 'done';
   const onlineOk = (app.mode !== 'online' || seats().every(Boolean)) && (app.mode !== 'p2p' || p2p.open);
-  G.deal($('hand-buttons'), canDeal && onlineOk ? (!g ? 'Chia bài' : g.winner === null || (app.mode === 'bot' && g.winner === 0) ? 'Chia ván tiếp' : null) : null, dealNext);
+  G.deal($('hand-buttons'), canDeal && onlineOk ? (!g ? 'Chia bài' : (app.mode === 'bot' ? g.stacks[0] > 0 : g.winner === null) ? 'Chia ván tiếp' : null) : null, dealNext);
 }
 
 /* Các nước đi đang được phép, giải thích ngắn: nằm trong nút Gợi ý thay vì chữ nhỏ trên từng nút. */
@@ -973,11 +1081,11 @@ function renderCover() {
 
 /* ---------- Học luật ---------- */
 const STEPS = [
-  ['Mục tiêu', 'Mỗi người có chip ảo. Ai lấy hết chip của người kia là thắng trận. Mỗi ván bạn nhận 2 lá riêng (chỉ mình bạn thấy), trên bàn lật dần 5 lá chung cho cả hai cùng dùng.', ['As', 'Kh']],
-  ['Đặt mù', 'Đầu mỗi ván có tiền cược bắt buộc gọi là mù. Người cầm cái (chữ D) đặt mù nhỏ 10, người kia đặt mù lớn 20. Hai người đổi vai sau mỗi ván.', []],
+  ['Mục tiêu', 'Mỗi người có chip ảo. Ai giữ được nhiều chip hơn là người thắng. Bàn có từ 2 đến 4 người. Mỗi ván bạn nhận 2 lá riêng (chỉ mình bạn thấy), trên bàn lật dần 5 lá chung cho cả hai cùng dùng.', ['As', 'Kh']],
+  ['Đặt mù', 'Đầu mỗi ván có tiền cược bắt buộc gọi là mù. Bàn hai người: người cầm cái (chữ D) đặt mù nhỏ 10, người kia đặt mù lớn 20. Bàn 3 đến 4 người: hai người ngồi ngay sau nhà cái đặt mù nhỏ và mù lớn. Vai cái xoay vòng sau mỗi ván.', []],
   ['Bốn vòng cược', 'Trước flop: chỉ có 2 lá riêng. Flop: lật 3 lá chung. Turn: lật lá thứ 4. River: lật lá cuối. Sau mỗi lần lật có một vòng cược.', ['9c', '8d', '2s', 'Jh', '5c']],
   ['Đến lượt thì làm gì', 'Chưa ai cược: Xem bài (không mất gì) hoặc Cược. Đối thủ đã cược: Bỏ bài, Theo (bỏ thêm cho bằng) hoặc Tố (cược cao hơn). Tất tay là đặt hết chip.', []],
-  ['Lật bài', 'Nếu không ai bỏ bài sau river, hai người lật bài. Mỗi người ghép 5 lá tốt nhất từ 7 lá (2 riêng + 5 chung). Tay bài mạnh hơn ăn hết pot. Bằng nhau thì chia đôi.', ['Qs', 'Qd', 'Qh', '7c', '7d']],
+  ['Lật bài', 'Sau river, những người chưa bỏ bài lật bài. Mỗi người ghép 5 lá tốt nhất từ 7 lá (2 riêng + 5 chung). Tay bài mạnh hơn ăn hết pot. Bằng nhau thì chia đôi.', ['Qs', 'Qd', 'Qh', '7c', '7d']],
   ['Mẹo cho người mới', 'Bỏ những tay yếu trước flop khi bị tố mạnh. Có đôi cao, A với lá to, hoặc hai lá to thì dám cược. So khả năng thắng với số chip phải bỏ ra: bật Gợi ý để trang tính giúp bạn.', []]
 ];
 const RANK_EX = [
@@ -1022,19 +1130,24 @@ $('step-next').addEventListener('click', () => {
   app.step++; renderRules();
 });
 $('btn-local').addEventListener('click', () => {
-  app.names = [$('name0').value.trim() || 'Anh', $('name1').value.trim() || 'Em'];
+  const cnt = Number($('count').value) || 2, dflt = ['Anh', 'Em', 'Ba', 'Bốn'];
+  app.names = dflt.slice(0, cnt).map((d, i) => $('name' + i).value.trim() || d);
   store.set('names', app.names);
   app.mode = 'local'; app.game = null; app.cover = null; app.shown = 0;
   show('play');
 });
 $('btn-bot').addEventListener('click', () => {
-  app.mode = 'bot'; app.game = null; app.cover = null;
+  app.mode = 'bot'; app.game = null; app.cover = null; app.bots = Number($('bots').value) || 1;
   if (!hints) { hints = true; store.set('hints', true); }
   show('play');
 });
 $('btn-sit').addEventListener('click', sitDown);
+function showNameBoxes() { const c = Number($('count').value) || 2; [2, 3].forEach(i => $('nbox' + i).classList.toggle('hide', i >= c)); }
+$('count').addEventListener('change', showNameBoxes);
 $('btn-host').addEventListener('click', startHost);
 $('btn-connect').addEventListener('click', connectAnswer);
+$('btn-more').addEventListener('click', async e => { e.target.disabled = true; try { await newInvite(); } catch (x) { p2pStatus('Không tạo được link mời: ' + x.message); } finally { e.target.disabled = false; } });
+$('btn-to-table').addEventListener('click', () => show('play'));
 $('btn-join').addEventListener('click', () => startJoin($('invite-in').value));
 $('btn-share-invite').addEventListener('click', e => shareOrCopy($('invite').value, e.target));
 $('btn-copy-invite').addEventListener('click', e => { navigator.clipboard && navigator.clipboard.writeText($('invite').value).then(() => { e.target.textContent = 'Đã sao chép'; }, () => {}); });
@@ -1045,21 +1158,21 @@ $('btn-enter').addEventListener('click', enterOnline);
 $('btn-leave').addEventListener('click', leaveSeat);
 /* Ghế nào được nạp chip trên máy này. */
 function topUpSeats() {
-  if (app.mode === 'local') return [0, 1];
+  if (app.mode === 'local') return app.names.map((_, i) => i);
   if (app.mode === 'bot') return [0];
-  if (app.mode === 'p2p') return p2p.open ? [p2p.seat] : [];
+  if (app.mode === 'p2p') return p2p.open && p2p.seat >= 0 ? [p2p.seat] : [];
   if (app.mode === 'online') { const s = mySeatOnline(); return s >= 0 ? [s] : []; }
   return [];
 }
 function topUp(seat) {
   const g = app.game;
   if (!g || (g.street !== 'done' && g.street !== 'idle') || !topUpSeats().includes(seat)) return;
-  if (app.mode === 'p2p' && p2p.seat === 1) { p2pSend({ t: 'topup' }); return; }
+  if (app.mode === 'p2p' && p2p.seat !== 0) { p2pSend({ t: 'topup' }); return; }
   commit(P.topUp(g, seat));
 }
 function resetMatch() {
   if (app.mode === 'online') { writeTable({ g: null }); return; }
-  if (app.mode === 'p2p') { if (p2p.seat === 1) p2pSend({ t: 'reset' }); else { app.game = null; render(); p2pSync(); } return; }
+  if (app.mode === 'p2p') { if (p2p.seat !== 0) p2pSend({ t: 'reset' }); else { app.game = null; render(); p2pSync(); } return; }
   app.game = null; app.cover = null; render();
 }
 

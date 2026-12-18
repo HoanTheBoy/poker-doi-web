@@ -90,9 +90,9 @@
     if (!g) return null;
     const c = JSON.parse(JSON.stringify(g));
     c.deck = [];
-    const other = 1 - seat;
-    const showdown = c.street === 'done' && c.result && c.result.type === 'showdown';
-    if (!showdown) c.hole[other] = c.hole[other].map(() => '?');
+    // Chỉ thấy bài của chính mình; bài người khác chỉ hiện khi họ lật bài cuối ván.
+    const shown = p => p === seat || (c.street === 'done' && c.result && c.result.type === 'showdown' && c.result.hands && c.result.hands[p]);
+    c.hole = c.hole.map((h, p) => shown(p) ? h : h.map(() => '?'));
     return c;
   }
 

@@ -73,8 +73,8 @@ function open(claude, opts) {
   return { w, d, errors, btn, click, text: id => d.getElementById(id).textContent };
 }
 
-async function playOut(page, pick) {
-  for (let i = 0; i < 120; i++) {
+async function playOut(page, pick, tries) {
+  for (let i = 0; i < (tries || 120); i++) {
     await sleep(60);
     if (!page.d.getElementById('result').classList.contains('hide')) return;
     const acts = [...page.d.querySelectorAll('#actions button')];
@@ -92,11 +92,11 @@ test('chơi chung một máy: che bài khi đổi lượt, đi hết một ván'
   const cover = p.d.getElementById('cover');
   assert.ok(!cover.classList.contains('hide'), 'phải che bài trước khi xem');
   assert.match(cover.textContent, /Đưa máy cho Anh/);
-  assert.equal(p.d.querySelectorAll('#p-bot .card:not(.back):not(.slot)').length, 0);
+  assert.equal(p.d.querySelectorAll('#me .card:not(.back):not(.slot)').length, 0);
   p.click('Tôi là Anh');
   assert.ok(cover.classList.contains('hide'));
-  assert.equal(p.d.querySelectorAll('#p-bot .card:not(.back)').length, 2, 'thấy 2 lá của mình');
-  assert.equal(p.d.querySelectorAll('#p-top .card.back').length, 2, 'bài đối thủ úp');
+  assert.equal(p.d.querySelectorAll('#me .card:not(.back)').length, 2, 'thấy 2 lá của mình');
+  assert.equal(p.d.querySelectorAll('#opps .card.back').length, 2, 'bài đối thủ úp');
   await sleep(400);
   assert.equal(p.d.getElementById('coach'), null, 'gợi ý gọn trong nút, chưa mở');
   p.click('Gợi ý');
@@ -119,7 +119,7 @@ test('chơi chung một máy: che bài khi đổi lượt, đi hết một ván'
   }
   assert.ok(!p.d.getElementById('result').classList.contains('hide'));
   assert.match(p.text('result'), /thắng|Hoà/);
-  assert.equal(p.d.querySelectorAll('#p-top .card.back').length, 0, 'lật bài khi kết thúc');
+  assert.equal(p.d.querySelectorAll('#opps .card.back').length, 0, 'lật bài khi kết thúc');
   assert.deepEqual(p.errors, []);
 });
 
@@ -146,7 +146,7 @@ test('nạp chip: bấm nạp giữa hai ván, chip tăng, thắng thua thật g
   p.click('Luyện ngay');
   p.click('Chia bài');
   await playOut(p, acts => acts.find(b => /Xem bài|Theo/.test(b.textContent)));
-  const chips = () => Number(p.d.querySelector('#p-bot .who span').textContent.replace(/\D/g, ''));
+  const chips = () => Number(p.d.querySelector('#me .who span').textContent.replace(/\D/g, ''));
   const before = chips(), net = p.text('net-0');
   p.click('Nạp 1.000 chip');
   p.click('Nạp 1.000 chip');
@@ -180,7 +180,7 @@ test('mượt trên điện thoại: chỉ vẽ lại nút kính khi chúng đ�
   }
   // Bố cục: hàng nút nằm trong khung đáy màn hình, lá bài có chất ở góc.
   assert.ok(p.d.querySelector('.dock #actions') && p.d.querySelector('.dock #tools'));
-  assert.ok(p.d.querySelector('#board .card[data-s], #p-bot .card[data-s]'));
+  assert.ok(p.d.querySelector('#board .card[data-s], #me .card[data-s]'));
   assert.deepEqual(p.errors, []);
 });
 
@@ -237,7 +237,7 @@ test('hai điện thoại: ngồi hai ghế, chung một ván, không thấy bà
   B.click('Ngồi vào bàn');
   await sleep(80);
   assert.deepEqual(srv.docs['ban/chung'].seats, ['u1', 'u2']);
-  assert.match(A.text('p-top'), /Hai/);
+  assert.match(A.text('opps'), /Hai/);
   assert.ok(!B.d.getElementById('play').classList.contains('hide'), 'B đã vào bàn');
   A.click('Chia bài');
   await sleep(80);
@@ -247,7 +247,7 @@ test('hai điện thoại: ngồi hai ghế, chung một ván, không thấy bà
   const label = c => (c[0] === 'T' ? '10' : c[0]) + ' ' + { s: 'bích', h: 'cơ', d: 'rô', c: 'chuồn' }[c[1]];
   for (const c of aCards) assert.ok(!shown(B).includes(label(c)), 'B không được thấy bài của A');
   for (const c of bCards) assert.ok(!shown(A).includes(label(c)), 'A không được thấy bài của B');
-  assert.equal(A.d.querySelectorAll('#p-bot .card:not(.back)').length, 2);
+  assert.equal(A.d.querySelectorAll('#me .card:not(.back)').length, 2);
   // Đi hết ván, mỗi bên chỉ bấm khi tới lượt mình.
   for (let i = 0; i < 20; i++) {
     await sleep(60);
@@ -273,6 +273,113 @@ test('không có Claude: chế độ hai điện thoại báo rõ, chế độ k
   assert.match(p.text('online-status'), /chỉ chạy khi mở trang trong Claude/);
 });
 
+test('bàn 4 người luyện với 3 máy: đủ 4 ghế, máy tự đi, chơi được nhiều ván', async () => {
+  const p = open(null);
+  await sleep(30);
+  p.d.getElementById('bots').value = '3';
+  p.click('Luyện ngay');
+  p.click('Chia bài');
+  await sleep(50);
+  assert.equal(p.d.querySelectorAll('#opps .player').length, 3, 'ba đối thủ ở trên');
+  assert.ok(p.d.getElementById('opps').classList.contains('many'));
+  assert.match(p.text('opps'), /Máy 1[\s\S]*Máy 2[\s\S]*Máy 3/);
+  for (let h = 0; h < 3; h++) {
+    await playOut(p, acts => acts.find(b => /Xem bài|Theo/.test(b.textContent)), 500);
+    const next = (p.btn('Chia ván tiếp') || (p.click('Nạp 1.000 chip'), p.btn('Chia ván tiếp')));
+    next.click();
+    await sleep(100);
+  }
+  const total = [...p.d.querySelectorAll('#play .who span:nth-child(2)')].reduce((a, e) => a + Number(e.textContent.replace(/\D/g, '')), 0);
+  assert.ok(total > 0);
+  assert.deepEqual(p.errors, []);
+});
+
+test('chung một máy 3 người: ô tên thứ ba hiện ra, che bài khi đổi người, đi hết một ván', async () => {
+  const p = open(null);
+  await sleep(30);
+  const cnt = p.d.getElementById('count');
+  cnt.value = '3'; cnt.dispatchEvent(new p.w.Event('change'));
+  assert.ok(!p.d.getElementById('nbox2').classList.contains('hide'));
+  assert.ok(p.d.getElementById('nbox3').classList.contains('hide'));
+  p.d.getElementById('name2').value = 'Ba';
+  p.click('Bắt đầu chơi chung');
+  p.click('Chia bài');
+  await sleep(50);
+  assert.equal(p.d.querySelectorAll('#opps .player').length, 2);
+  for (let i = 0; i < 80 && p.d.getElementById('result').classList.contains('hide'); i++) {
+    const cover = p.d.getElementById('cover');
+    if (!cover.classList.contains('hide')) { cover.querySelector('button').click(); await sleep(20); continue; }
+    assert.equal(p.d.querySelectorAll('#opps .card:not(.back):not(.slot)').length, 0, 'không thấy bài người khác');
+    const b = [...p.d.querySelectorAll('#actions button')].find(x => /Xem bài|Theo/.test(x.textContent));
+    if (b) b.click();
+    await sleep(30);
+  }
+  assert.ok(!p.d.getElementById('result').classList.contains('hide'), 'ván kết thúc');
+  assert.deepEqual(p.errors, []);
+});
+
+test('nối ba máy (chủ bàn ở giữa): mời hai người, mỗi người chỉ thấy bài của mình', async () => {
+  let rtc;
+  try { rtc = require('node-datachannel/polyfill').RTCPeerConnection; } catch (e) { return; }
+  const A = open(null, { rtc });
+  await sleep(50);
+  A.d.getElementById('p2p-name').value = 'Một';
+  A.click('Tạo bàn mới');
+  const join = async (name) => {
+    for (let i = 0; i < 100 && !A.d.getElementById('invite').value; i++) await sleep(50);
+    const invite = A.d.getElementById('invite').value;
+    A.d.getElementById('invite').value = '';
+    const G = open(null, { rtc, url: invite });
+    for (let i = 0; i < 100 && !G.d.getElementById('answer-out').value; i++) await sleep(50);
+    G.d.getElementById('p2p-name').value = name;
+    A.d.getElementById('answer-in').value = G.d.getElementById('answer-out').value;
+    A.click('Kết nối');
+    for (let i = 0; i < 300 && G.d.getElementById('play').classList.contains('hide'); i++) await sleep(50);
+    const want = A.w.eval('peerCount()') + 1;
+    for (let i = 0; i < 100 && A.w.eval('peerCount()') < want; i++) await sleep(50);
+    return G;
+  };
+  const B = await join('Hai');
+  // Chủ bàn về sảnh, mời thêm người thứ ba.
+  A.w.eval("show('lobby')");
+  await sleep(50);
+  A.click('Mời thêm người');
+  const C = await join('Ba');
+  await sleep(300);
+  A.w.eval("show('play')");
+  await sleep(50);
+  assert.match(A.text('opps'), /Hai[\s\S]*Ba/);
+  assert.match(C.text('opps'), /Một[\s\S]*Hai/);
+  C.click('Chia bài');
+  await sleep(300);
+  for (const pg of [A, B, C]) {
+    assert.equal(pg.d.querySelectorAll('#me .card:not(.back):not(.slot)').length, 2, 'thấy 2 lá của mình');
+    assert.equal(pg.d.querySelectorAll('#opps .card:not(.back):not(.slot)').length, 0, 'không thấy bài người khác');
+  }
+  // Máy khách không hề nhận bài của người khác.
+  const gB = B.w.currentGame();
+  assert.equal(JSON.stringify(gB.hole[0]), '["?","?"]');
+  assert.equal(JSON.stringify(gB.hole[2]), '["?","?"]');
+  assert.ok(!JSON.stringify(gB.hole[1]).includes('?'), 'khách có bài của mình');
+  let done = false;
+  for (let i = 0; i < 80 && !done; i++) {
+    await sleep(120);
+    done = [A, B, C].every(pg => !pg.d.getElementById('result').classList.contains('hide'));
+    if (done) break;
+    for (const pg of [A, B, C]) {
+      const b = [...pg.d.querySelectorAll('#actions button')].find(x => /Xem bài|Theo/.test(x.textContent));
+      if (b) { b.click(); break; }
+    }
+  }
+  assert.ok(done, 'ván kết thúc ở cả ba máy');
+  assert.equal(A.text('pot'), C.text('pot'));
+  const sum = pg => pg.w.currentGame().stacks.reduce((a, b) => a + b, 0);
+  assert.equal(sum(A), 3000);
+  assert.equal(sum(B), 3000);
+  for (const pg of [A, B, C]) assert.deepEqual(pg.errors, []);
+  for (const pg of [A, B, C]) pg.w.close();
+});
+
 test('nối thẳng hai máy (WebRTC thật qua máy giả lập): mời, trả lời, chơi hết ván, khách không nhận bài của chủ bàn', async () => {
   let rtc;
   try { rtc = require('node-datachannel/polyfill').RTCPeerConnection; } catch (e) { return; } // thiếu thư viện thì bỏ qua
@@ -293,14 +400,14 @@ test('nối thẳng hai máy (WebRTC thật qua máy giả lập): mời, trả 
   assert.ok(!A.d.getElementById('play').classList.contains('hide'), 'chủ bàn vào bàn');
   assert.ok(!B.d.getElementById('play').classList.contains('hide'), 'khách vào bàn');
   await sleep(100);
-  assert.match(A.text('p-top'), /Hai/);
-  assert.match(B.text('p-top'), /Một/);
+  assert.match(A.text('opps'), /Hai/);
+  assert.match(B.text('opps'), /Một/);
   B.click('Chia bài'); // khách nhờ chủ bàn chia
   await sleep(200);
-  assert.equal(A.d.querySelectorAll('#p-bot .card:not(.back):not(.slot)').length, 2);
-  assert.equal(B.d.querySelectorAll('#p-bot .card:not(.back):not(.slot)').length, 2);
-  assert.equal(B.d.querySelectorAll('#p-top .card.back').length, 2);
-  const aCards = [...A.d.querySelectorAll('#p-bot .card')].map(e => e.getAttribute('aria-label'));
+  assert.equal(A.d.querySelectorAll('#me .card:not(.back):not(.slot)').length, 2);
+  assert.equal(B.d.querySelectorAll('#me .card:not(.back):not(.slot)').length, 2);
+  assert.equal(B.d.querySelectorAll('#opps .card.back').length, 2);
+  const aCards = [...A.d.querySelectorAll('#me .card')].map(e => e.getAttribute('aria-label'));
   const seenByB = () => [...B.d.querySelectorAll('#play .card:not(.back):not(.slot)')].map(e => e.getAttribute('aria-label'));
   let done = false;
   for (let i = 0; i < 40 && !done; i++) {
@@ -320,7 +427,7 @@ test('nối thẳng hai máy (WebRTC thật qua máy giả lập): mời, trả 
   await sleep(50);
   B.click('Gửi biểu cảm 😂');
   await sleep(200);
-  assert.equal(A.text('bub-top'), '😂');
+  assert.equal(A.text('bub-1'), '😂');
   assert.deepEqual(A.errors, []); assert.deepEqual(B.errors, []);
   for (const p of [A, B]) p.w.close();
 });

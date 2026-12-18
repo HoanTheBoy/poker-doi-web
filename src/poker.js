@@ -141,6 +141,20 @@
     s.winner = matchWinner(s);
     return s;
   }
+  /* Thêm một ghế mới (người vào sau), chỉ giữa hai ván. Chip của những người đang chơi giữ nguyên. */
+  function addSeat(m) {
+    if (m.street !== 'idle' && m.street !== 'done') throw new Error('Chỉ thêm người giữa hai ván');
+    if (seats(m) >= 4) throw new Error('Bàn tối đa 4 người');
+    const s = clone(m);
+    s.n = seats(m) + 1;
+    s.stacks.push(s.startStack); s.added = (s.added || s.stacks.slice(0, -1).map(() => 0)).concat(0);
+    s.hole.push([]); s.bets.push(0); s.committed.push(0); s.acted.push(false);
+    s.folded = (Array.isArray(s.folded) ? s.folded : s.stacks.slice(0, -1).map(() => false)).concat(false);
+    s.inHand = (s.inHand || s.stacks.slice(0, -1).map(() => false)).concat(false);
+    s.v = (s.v || 0) + 1;
+    s.winner = matchWinner(s);
+    return s;
+  }
   /* Thắng thua thật của một ghế: chip đang có và đang cược, trừ chip ban đầu và chip đã nạp. */
   function net(m, seat) {
     return m.stacks[seat] + (m.street === 'done' ? 0 : m.committed[seat]) - m.startStack - ((m.added || [])[seat] || 0);
@@ -377,7 +391,7 @@
 
   const API = {
     RANKS, SUITS, CATEGORY, RANK_NAME, newDeck, shuffle, eval5, compareScores, bestHand,
-    describeScore, newMatch, topUp, net, TOPUP, startHand, legalActions, act, pot, maxBet, buildPots, nextSeat, rankValue, defaultRng
+    describeScore, newMatch, addSeat, topUp, net, TOPUP, startHand, legalActions, act, pot, maxBet, buildPots, nextSeat, rankValue, defaultRng
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.Poker = API;

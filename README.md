@@ -1,6 +1,6 @@
 # Poker Đôi
 
-Bàn poker Texas Hold'em cho hai người, chơi bằng chip ảo (không có tiền thật, không cá cược). Giao diện tiếng Việt, làm cho điện thoại.
+Bàn poker Texas Hold'em cho 2 đến 4 người, chơi bằng chip ảo (không có tiền thật, không cá cược). Giao diện tiếng Việt, làm cho điện thoại.
 
 Chơi ngay: https://hoantheboy.github.io/poker-doi-web/
 

@@ -287,3 +287,17 @@ test('thắng pot thì số chip vượt 1.000 và giữ nguyên sang ván sau',
   assert.equal(next.maxTo, next.seat === w ? s.stacks[w] : 1000 + s.stacks[1 - w], 'thanh tố tới đúng số chip đang có');
   assert.equal(s.stacks[0] + s.stacks[1], 2000);
 });
+
+test('thêm ghế giữa trận: người cũ giữ chip, người mới có 1.000, ván sau chia cho cả ba', () => {
+  let m = P.newMatch({ stack: 1000 });
+  m = P.startHand(m);
+  while (m.street !== 'done') { const L = P.legalActions(m); m = P.act(m, { type: L.canCheck ? 'check' : 'call' }); }
+  const before = m.stacks.slice();
+  assert.throws(() => P.addSeat(P.startHand(m)));
+  const g = P.addSeat(m);
+  assert.equal(g.n, 3);
+  assert.deepEqual(g.stacks, before.concat(1000));
+  const h = P.startHand(g);
+  assert.equal(h.hole.filter(x => x.length === 2).length, 3);
+  assert.throws(() => P.addSeat(P.addSeat(g)));
+});
