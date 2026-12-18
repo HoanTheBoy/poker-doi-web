@@ -3,6 +3,9 @@
 /* The page's own CSS sits in the `base` layer (see index.html), so these utilities win on the glass controls. */
 @source './';
 
+/* The page is always light: the kit's dark styles only where data-theme="dark" asks for them. */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
 @theme {
   --font-sans: 'Be Vietnam Pro', ui-sans-serif, system-ui, sans-serif;
 }

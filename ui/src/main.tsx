@@ -7,7 +7,7 @@ import { useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { BulbIcon, Home01Icon, LeftToRightListNumberIcon, MoreHorizontalIcon, RefreshIcon, SmileIcon } from '@hugeicons/core-free-icons'
+import { BulbIcon, CloudSnowIcon, Home01Icon, LeftToRightListNumberIcon, MoreHorizontalIcon, RefreshIcon, SmileIcon } from '@hugeicons/core-free-icons'
 
 import { GlassButton, GlassTabs } from './components/liquid-glass'
 import { GlassPopover, GlassPopoverClose, GlassPopoverContent, GlassPopoverDescription, GlassPopoverTitle, GlassPopoverTrigger } from './components/liquid-glass/glass-popover'
@@ -38,6 +38,8 @@ type Toolbar = {
   emotes: string[] | null
   onEmote: (e: string) => void
   log: string[] | null
+  snow: boolean
+  onSnow: (on: boolean) => void
   onLobby: () => void
   onReset: () => void
 }
@@ -218,6 +220,18 @@ function Tools({ t }: { t: Toolbar }) {
           </GlassPopoverContent>
         </GlassPopover>
       )}
+      <GlassPopover>
+        <GlassPopoverTrigger aria-label="Trang trí bàn" className={`w-12 px-0! ${TOOL}`}>
+          <HugeiconsIcon icon={CloudSnowIcon} />
+        </GlassPopoverTrigger>
+        <GlassPopoverContent over="edge" side="top" align="end" className="w-72">
+          <div className="flex flex-col gap-3">
+            <GlassPopoverTitle className="text-[15px] font-semibold">Trang trí bàn</GlassPopoverTitle>
+            <Switch label="Tuyết rơi" description="Tuyết nhẹ bay trên bàn, máy sẽ nhớ lựa chọn." checked={t.snow} onChange={t.onSnow} size="sm" color="#5aa9e6" />
+            <GlassPopoverClose>Đóng</GlassPopoverClose>
+          </div>
+        </GlassPopoverContent>
+      </GlassPopover>
       <GlassDropdownMenu>
         <GlassDropdownMenuTrigger aria-label="Thêm" className={`h-12 w-12 ${TOOL}`}>
           <HugeiconsIcon icon={MoreHorizontalIcon} />

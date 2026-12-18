@@ -10,11 +10,10 @@
 <link rel="stylesheet" href="glass/glass.css">
 <style>
 @layer base{
-:root{color-scheme:light dark;
+:root{color-scheme:light;--glass-tint:#ffffff;
  --felt:light-dark(#0f6b45,#0a3f2a);--felt2:light-dark(#0b5536,#072c1d);--rim:light-dark(#5b3418,#3a2110);
  --paper:light-dark(#fffdf7,#1d2420);--ink:light-dark(#18211c,#eef3ee);--soft:light-dark(#5a665f,#a9b8ae);
  --line:light-dark(#d9dccf,#33413a);--red:#d42c2c;--gold:#f2c14e;--on:#ffffff}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box}main *{min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--felt2);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip;
@@ -94,13 +93,15 @@ dl{margin:0}dt{font-weight:700;margin-top:10px}dd{margin:2px 0 0}
 .turn .ava .ring{opacity:1}
 .ava .dbadge{position:absolute;right:-6px;bottom:-4px;margin:0}
 .secs{font-variant-numeric:tabular-nums}
-.card.flip{animation:flip .45s ease both}
-@keyframes flip{from{transform:rotateY(90deg) scale(.9)}to{transform:none}}
-.chip{position:fixed;left:0;top:0;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle,#fff 0 28%,var(--gold) 30% 62%,#b8860b 64%);box-shadow:0 1px 2px #0006;z-index:8;pointer-events:none;transition:transform .55s cubic-bezier(.2,.8,.2,1),opacity .55s}
-.bubble{position:absolute;right:14px;background:#fff;color:#1b1b1b;border-radius:16px;padding:5px 12px;font-weight:700;font-size:15px;white-space:nowrap;z-index:3;box-shadow:0 2px 6px #0004;animation:pop .25s ease}
+.card.flip{animation:flip .5s cubic-bezier(.2,.75,.25,1) both;backface-visibility:hidden}
+@keyframes flip{from{transform:perspective(600px) rotateY(90deg) translateY(-6px) scale(.92);opacity:.4}to{transform:none;opacity:1}}
+.chip{position:fixed;left:0;top:0;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle,#fff 0 28%,var(--gold) 30% 62%,#b8860b 64%);box-shadow:0 1px 2px #0006;z-index:8;pointer-events:none;will-change:transform,opacity;transition:transform .55s cubic-bezier(.2,.8,.2,1),opacity .55s}
+.bubble{position:absolute;right:14px;background:#fff;color:#1b1b1b;border-radius:16px;padding:5px 12px;font-weight:700;font-size:15px;white-space:nowrap;z-index:3;box-shadow:0 2px 6px #0004;animation:pop .34s cubic-bezier(.34,1.56,.64,1)}
 #bub-top{top:-16px}#bub-bot{bottom:-16px}
 .bubble.big{font-size:30px;padding:2px 10px}
-@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+@keyframes pop{from{transform:scale(.6) translateY(6px);opacity:0}to{transform:none;opacity:1}}
+.bubble.out{animation:bye .22s ease-in both}
+@keyframes bye{to{transform:scale(.85) translateY(-4px);opacity:0}}
 /* Sòng bài nhỏ: nền nỉ có vân, mép gỗ, lá bài nổi */
 body{background:radial-gradient(120% 60% at 50% 0%,#1c7a4f 0%,transparent 65%),repeating-linear-gradient(45deg,#ffffff07 0 2px,transparent 2px 7px),linear-gradient(#0c4a30,#05261a);background-color:#06291b;min-height:100vh}
 header{background:linear-gradient(180deg,#5a3216,#3a1f0c);box-shadow:0 2px 14px #0006;position:sticky;top:0;z-index:5}
@@ -118,7 +119,20 @@ header{background:linear-gradient(180deg,#5a3216,#3a1f0c);box-shadow:0 2px 14px 
 .actions{display:flex;gap:8px;margin-top:16px}.actions>*{flex:1 1 0}.actions:empty{display:none}
 #hand-buttons{margin-top:14px}#hand-buttons:empty{display:none}
 .tools{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
-@media(prefers-reduced-motion:reduce){main *{transition:none!important;animation:none!important}}
+/* Chuyển động mềm: chỉ dùng transform và opacity */
+main>section:not(.hide){animation:rise .32s cubic-bezier(.2,.8,.2,1) both}
+.result:not(.hide){animation:rise .36s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.ava .ring{transition:opacity .3s ease}
+.turn .ava{animation:breathe 2.4s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.04)}}
+.card{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
+button:not(:where(.gl *,[data-glass-popup] *)){transition:transform .15s cubic-bezier(.2,.8,.2,1),filter .15s}
+button:not(:where(.gl *,[data-glass-popup] *)):active{transform:scale(.97);filter:brightness(.96)}
+/* Tuyết rơi trên bàn */
+.snow{position:absolute;inset:0;width:100%;height:100%;border-radius:36px;pointer-events:none;z-index:2}
+.table.snowy::before{content:"";position:absolute;left:34px;right:34px;top:-15px;height:10px;border-radius:10px 10px 5px 5px;background:linear-gradient(#ffffff,#e4f0fb);box-shadow:0 1px 3px #0003;pointer-events:none;z-index:2;animation:rise .5s ease both}
+@media(prefers-reduced-motion:reduce){main *,main{transition:none!important;animation:none!important}}
 }
 </style>
 </head>
@@ -584,6 +598,7 @@ function render() {
   renderLobby();
   if (app.view === 'play') { renderTable(); animate(app.game); }
   else G.tools($('tools'), null);
+  if (snow.on) snowSync(); else snowOff();
   renderCover();
   document.title = canIAct() ? 'Đến lượt bạn · Poker Đôi' : 'Poker Đôi';
 }
@@ -654,6 +669,7 @@ function tickClock() {
   const ring = $('ring-' + pos), secs = $('secs-' + pos);
   if (ring) { ring.style.setProperty('--p', pct.toFixed(1)); ring.style.setProperty('--rc', pct < 25 ? '#ff5a4f' : 'var(--gold)'); }
   if (secs) secs.textContent = Math.ceil(left / 1000) + 's';
+  ringStart();
   // Hết giờ: tự xem bài nếu được, không thì bỏ bài. Chỉ máy của người tới lượt làm.
   if (left === 0 && canIAct() && clock.fired !== key) {
     clock.fired = key;
@@ -663,6 +679,93 @@ function tickClock() {
   }
 }
 setInterval(tickClock, 250);
+/* Vòng đếm giờ chạy theo từng khung hình cho mượt; tickClock vẫn lo phần hết giờ. */
+let ringRaf = 0;
+function ringFrame() {
+  ringRaf = 0;
+  const g = app.game;
+  if (!g || g.toAct === null || g.street === 'done' || !timerOn() || app.view !== 'play' || !clock.start || document.hidden) return;
+  const pct = Math.max(0, TURN_MS - (Date.now() - clock.start)) / TURN_MS * 100;
+  const ring = $('ring-' + (g.toAct === viewSeat() ? 'bot' : 'top'));
+  if (ring) ring.style.setProperty('--p', pct.toFixed(2));
+  ringRaf = requestAnimationFrame(ringFrame);
+}
+function ringStart() { if (!ringRaf && window.requestAnimationFrame) ringRaf = requestAnimationFrame(ringFrame); }
+
+/* ---------- Trang trí bàn: tuyết rơi ---------- */
+const snow = { on: store.get('snow', false), canvas: null, ctx: null, flakes: [], raf: 0, last: 0, w: 0, h: 0, dpr: 1 };
+function snowSet(on) { snow.on = !!on; store.set('snow', snow.on); snowSync(); render(); }
+function snowCalm() { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+function snowSize() {
+  const c = snow.canvas, felt = $('felt');
+  if (!c || !felt) return;
+  const w = felt.clientWidth, hh = felt.clientHeight;
+  if (!w || !hh) return;
+  snow.dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (w === snow.w && hh === snow.h && c.width === Math.round(w * snow.dpr)) return;
+  snow.w = w; snow.h = hh;
+  c.width = Math.round(w * snow.dpr); c.height = Math.round(hh * snow.dpr);
+  const want = Math.min(70, Math.round(w * hh / 6500));
+  while (snow.flakes.length < want) snow.flakes.push(snowFlake(true));
+  snow.flakes.length = want;
+}
+function snowFlake(anywhere) {
+  const r = 0.8 + Math.random() * 2.2;
+  return { x: Math.random() * (snow.w || 300), y: anywhere ? Math.random() * (snow.h || 400) : -6,
+    r, vy: 14 + r * 11 + Math.random() * 8, sway: 6 + Math.random() * 14, ph: Math.random() * 6.28, sp: 0.6 + Math.random() * 0.9, a: 0.45 + Math.random() * 0.45 };
+}
+function snowDraw(dt) {
+  const ctx = snow.ctx;
+  if (!ctx) return;
+  ctx.setTransform(snow.dpr, 0, 0, snow.dpr, 0, 0);
+  ctx.clearRect(0, 0, snow.w, snow.h);
+  ctx.fillStyle = '#ffffff';
+  for (const f of snow.flakes) {
+    f.y += f.vy * dt; f.ph += f.sp * dt;
+    if (f.y - f.r > snow.h) Object.assign(f, snowFlake(false), { x: Math.random() * snow.w });
+    ctx.globalAlpha = f.a;
+    ctx.beginPath();
+    ctx.arc(f.x + Math.sin(f.ph) * f.sway, f.y, f.r, 0, 6.2832);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+function snowFrame(t) {
+  snow.raf = 0;
+  if (!snow.on || app.view !== 'play' || document.hidden || !snow.canvas) return;
+  const dt = snow.last ? Math.min(0.05, (t - snow.last) / 1000) : 0;
+  snow.last = t;
+  snowSize();
+  snowDraw(dt);
+  snow.raf = requestAnimationFrame(snowFrame);
+}
+function snowSync() {
+  const felt = $('felt');
+  const want = snow.on && app.view === 'play';
+  if (felt) felt.classList.toggle('snowy', snow.on);
+  if (!want) {
+    if (snow.raf) cancelAnimationFrame(snow.raf);
+    snow.raf = 0; snow.last = 0;
+    return;
+  }
+  if (!snow.canvas || !snow.canvas.isConnected) {
+    snow.canvas = h('canvas', { class: 'snow', 'aria-hidden': 'true' });
+    snow.ctx = snow.canvas.getContext ? snow.canvas.getContext('2d') : null;
+    snow.w = snow.h = 0; snow.flakes = [];
+  }
+  if (felt && snow.canvas.parentNode !== felt) felt.prepend(snow.canvas);
+  snowSize();
+  if (snowCalm()) { snowDraw(0); return; }
+  if (!snow.raf && window.requestAnimationFrame) snow.raf = requestAnimationFrame(snowFrame);
+}
+function snowOff() {
+  if (snow.raf) cancelAnimationFrame(snow.raf);
+  snow.raf = 0; snow.last = 0;
+  if (snow.canvas) snow.canvas.remove();
+  const felt = $('felt'); if (felt) felt.classList.remove('snowy');
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { snowSync(); ringStart(); } });
+window.addEventListener('resize', () => { if (snow.canvas) snowSize(); });
 
 function center(el) {
   const r = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null;
@@ -674,11 +777,28 @@ function flyChips(fromEl, toEl, n) {
   if (!a || !b || (!a.x && !b.x)) return;
   for (let i = 0; i < (n || 3); i++) {
     const c = h('div', { class: 'chip' });
-    c.style.transform = 'translate(' + (a.x - 10) + 'px,' + (a.y - 10) + 'px)';
+    const x0 = a.x - 10, y0 = a.y - 10, x1 = b.x - 10 + (i - 1) * 6, y1 = b.y - 10;
+    const lift = Math.min(40, Math.hypot(x1 - x0, y1 - y0) * 0.18);
+    const at = (t, s) => 'translate(' + (x0 + (x1 - x0) * t) + 'px,' + (y0 + (y1 - y0) * t - lift * 4 * t * (1 - t)) + 'px) scale(' + s + ')';
+    c.style.transform = at(0, 0.9);
     document.body.append(c);
-    setTimeout(() => { c.style.transform = 'translate(' + (b.x - 10 + (i - 1) * 6) + 'px,' + (b.y - 10) + 'px)'; }, 20 + i * 70);
-    setTimeout(() => { c.style.opacity = '0'; }, 520 + i * 70);
-    setTimeout(() => c.remove(), 1100 + i * 70);
+    if (c.animate) {
+      // Một đường cong nhẹ, chạy trên GPU: chỉ đổi transform và opacity.
+      c.style.transition = 'none';
+      const run = c.animate([
+        { transform: at(0, 0.9), opacity: 0 },
+        { transform: at(0.15, 1), opacity: 1, offset: 0.12 },
+        { transform: at(0.5, 1.08), opacity: 1, offset: 0.5 },
+        { transform: at(1, 1), opacity: 1, offset: 0.85 },
+        { transform: at(1, 0.8), opacity: 0 }
+      ], { duration: 720, delay: i * 70, easing: 'cubic-bezier(.25,.8,.3,1)', fill: 'both' });
+      run.onfinish = () => c.remove();
+      setTimeout(() => c.remove(), 1600 + i * 70);
+    } else {
+      setTimeout(() => { c.style.transform = at(1, 1); }, 20 + i * 70);
+      setTimeout(() => { c.style.opacity = '0'; }, 520 + i * 70);
+      setTimeout(() => c.remove(), 1100 + i * 70);
+    }
   }
 }
 const bubTimers = {};
@@ -688,7 +808,11 @@ function bubble(seat, text, big) {
   el.textContent = text;
   el.className = 'bubble' + (big ? ' big' : '');
   clearTimeout(bubTimers[pos]);
-  bubTimers[pos] = setTimeout(() => el.classList.add('hide'), big ? 2600 : 1800);
+  // Mờ dần rồi mới ẩn, thay vì biến mất đột ngột.
+  bubTimers[pos] = setTimeout(() => {
+    el.classList.add('out');
+    bubTimers[pos] = setTimeout(() => el.classList.add('hide'), 230);
+  }, big ? 2600 : 1800);
 }
 let prevG = null;
 /* So sánh ván trước và sau để chạy hiệu ứng. */
@@ -766,6 +890,7 @@ function renderTable() {
     onHints: on => { hints = on; store.set('hints', on); render(); },
     emotes: emotesOn() ? EMOTES : null, onEmote: sendEmote,
     log: g ? g.log.map(l => n[l.seat] + ' ' + l.text) : null,
+    snow: snow.on, onSnow: snowSet,
     onLobby: () => show('lobby'), onReset: resetMatch
   });
 }
