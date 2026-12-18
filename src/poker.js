@@ -115,12 +115,14 @@
   function newMatch(opts) {
     opts = opts || {};
     const start = opts.stack || 1000;
+    const n = Math.max(2, Math.min(4, opts.seats || 2));
+    const arr = v => Array.from({ length: n }, () => v);
     return {
-      v: 0, handNo: 0, sb: opts.sb || 10, bb: opts.bb || 20,
-      stacks: [start, start], startStack: start, dealer: 1,
-      street: 'idle', deck: [], hole: [[], []], board: [],
-      bets: [0, 0], committed: [0, 0], acted: [false, false],
-      lastRaise: 0, toAct: null, folded: null, result: null, log: [], winner: null, added: [0, 0]
+      v: 0, handNo: 0, sb: opts.sb || 10, bb: opts.bb || 20, n,
+      stacks: arr(start), startStack: start, dealer: n - 1,
+      street: 'idle', deck: [], hole: arr(null).map(() => []), board: [],
+      bets: arr(0), committed: arr(0), acted: arr(false), folded: arr(false), inHand: arr(false),
+      lastRaise: 0, toAct: null, result: null, log: [], winner: null, added: arr(0)
     };
   }
 
@@ -128,26 +130,40 @@
      added giữ tổng đã nạp để biết ai đang thắng thật. */
   const TOPUP = 1000;
   function topUp(m, seat, amount) {
-    if (seat !== 0 && seat !== 1) throw new Error('Ghế không hợp lệ');
+    if (!(seat >= 0 && seat < seats(m))) throw new Error('Ghế không hợp lệ');
     if (m.street !== 'idle' && m.street !== 'done') throw new Error('Chỉ nạp chip giữa hai ván');
     const a = Math.floor(amount || TOPUP);
     if (!(a > 0) || a > 1e6) throw new Error('Số chip nạp không hợp lệ');
     const s = clone(m);
-    s.added = s.added ? s.added.slice() : [0, 0];
+    s.added = s.added ? s.added.slice() : s.stacks.map(() => 0);
     s.stacks[seat] += a; s.added[seat] += a;
     s.v = (s.v || 0) + 1;
-    if (s.stacks[0] > 0 && s.stacks[1] > 0) s.winner = null;
+    s.winner = matchWinner(s);
     return s;
   }
   /* Thắng thua thật của một ghế: chip đang có và đang cược, trừ chip ban đầu và chip đã nạp. */
   function net(m, seat) {
-    return m.stacks[seat] + (m.street === 'done' ? 0 : m.committed[seat]) - m.startStack - ((m.added || [0, 0])[seat]);
+    return m.stacks[seat] + (m.street === 'done' ? 0 : m.committed[seat]) - m.startStack - ((m.added || [])[seat] || 0);
   }
 
   const clone = o => JSON.parse(JSON.stringify(o));
-  const other = p => 1 - p;
-  const pot = s => s.committed[0] + s.committed[1];
-  const maxBet = s => Math.max(s.bets[0], s.bets[1]);
+  const seats = s => s.n || s.stacks.length;
+  const pot = s => s.committed.reduce((a, b) => a + b, 0);
+  const maxBet = s => Math.max(...s.bets);
+  /* Ghế kế tiếp theo chiều kim đồng hồ thoả điều kiện. */
+  function nextSeat(s, from, ok) {
+    const n = seats(s);
+    for (let k = 1; k <= n; k++) { const p = (from + k) % n; if (ok(p)) return p; }
+    return null;
+  }
+  const live = (s, p) => s.inHand[p] && !s.folded[p];          // còn trong ván
+  const canMove = (s, p) => live(s, p) && s.stacks[p] > 0;     // còn trong ván và chưa tất tay
+  const liveCount = s => s.stacks.filter((_, p) => live(s, p)).length;
+  /* Người duy nhất còn chip thì "thắng cả trận" cho tới khi có người nạp thêm. */
+  function matchWinner(s) {
+    const rich = s.stacks.map((c, p) => c > 0 ? p : -1).filter(p => p >= 0);
+    return rich.length === 1 ? rich[0] : null;
+  }
 
   function put(s, p, amt) {
     const a = Math.min(amt, s.stacks[p]);
@@ -156,63 +172,84 @@
   }
 
   function needsAction(s, p) {
-    if (s.folded !== null || s.stacks[p] === 0) return false;
-    const o = other(p);
-    if (s.stacks[o] === 0 && s.bets[p] >= s.bets[o]) return false;
-    return !s.acted[p] || s.bets[p] < maxBet(s);
+    if (!canMove(s, p)) return false;
+    const top = maxBet(s);
+    // Mọi người khác đều đã tất tay hoặc bỏ bài và mình đã đủ cược: không cần đi nữa.
+    const others = s.stacks.some((_, q) => q !== p && canMove(s, q));
+    if (!others && s.bets[p] >= top) return false;
+    return !s.acted[p] || s.bets[p] < top;
   }
 
   function startHand(m, rng) {
-    if (m.stacks[0] <= 0 || m.stacks[1] <= 0) throw new Error('Trận đã kết thúc');
+    if (matchWinner(m) !== null || m.stacks.every(c => c <= 0)) throw new Error('Cần ít nhất hai người còn chip');
     const s = clone(m);
+    const n = seats(s);
+    if (!s.n) s.n = n;
+    const arr = v => Array.from({ length: n }, () => v);
     s.handNo += 1;
-    s.dealer = other(s.dealer);
+    s.inHand = s.stacks.map(c => c > 0);
+    s.folded = arr(false);
+    s.dealer = nextSeat(s, s.dealer, p => s.inHand[p]);
     s.deck = shuffle(newDeck(), rng);
-    s.hole = [[], []];
-    const d = s.dealer, b = other(d);
-    // Chia lần lượt, người không cầm cái nhận trước.
-    for (let i = 0; i < 2; i++) { s.hole[b].push(s.deck.pop()); s.hole[d].push(s.deck.pop()); }
-    s.board = []; s.bets = [0, 0]; s.committed = [0, 0]; s.acted = [false, false];
-    s.folded = null; s.result = null; s.log = []; s.winner = null;
+    s.hole = arr(null).map(() => []);
+    const players = s.inHand.filter(Boolean).length;
+    // Hai người: nhà cái đặt mù nhỏ. Từ ba người: hai ghế sau nhà cái đặt mù nhỏ và mù lớn.
+    const sbSeat = players === 2 ? s.dealer : nextSeat(s, s.dealer, p => s.inHand[p]);
+    const bbSeat = nextSeat(s, sbSeat, p => s.inHand[p]);
+    // Chia lần lượt từ ghế sau nhà cái.
+    for (let i = 0; i < 2; i++) {
+      let p = s.dealer;
+      for (let k = 0; k < players; k++) { p = nextSeat(s, p, q => s.inHand[q]); s.hole[p].push(s.deck.pop()); }
+    }
+    s.board = []; s.bets = arr(0); s.committed = arr(0); s.acted = arr(false);
+    s.result = null; s.log = []; s.winner = null;
     s.street = 'preflop';
-    // Hai người: nhà cái đặt mù nhỏ, người kia đặt mù lớn.
-    const sbPaid = put(s, d, s.sb), bbPaid = put(s, b, s.bb);
-    s.log.push({ seat: d, text: 'đặt mù nhỏ ' + sbPaid });
-    s.log.push({ seat: b, text: 'đặt mù lớn ' + bbPaid });
+    s.sbSeat = sbSeat; s.bbSeat = bbSeat;
+    const sbPaid = put(s, sbSeat, s.sb), bbPaid = put(s, bbSeat, s.bb);
+    s.log.push({ seat: sbSeat, text: 'đặt mù nhỏ ' + sbPaid });
+    s.log.push({ seat: bbSeat, text: 'đặt mù lớn ' + bbPaid });
     s.lastRaise = s.bb;
-    s.toAct = d;
     s.v = (m.v || 0) + 1;
-    return progress(s, d, rng);
+    return progress(s, bbSeat);
   }
 
   function legalActions(s) {
     if (s.toAct === null || s.street === 'done') return null;
-    const p = s.toAct, o = other(p);
+    const p = s.toAct;
     const top = maxBet(s);
     const toCall = top - s.bets[p];
     const callAmt = Math.min(toCall, s.stacks[p]);
     const myMax = s.bets[p] + s.stacks[p];
-    const cap = Math.min(myMax, s.bets[o] + s.stacks[o]);
-    let canRaise = s.stacks[o] > 0 && cap > top;
+    // Tố tối đa bằng toàn bộ chip mình đang có, không chặn ở 1.000.
+    // Phần không ai theo nổi được trả lại khi hết ván.
+    let othersCanAct = false;
+    s.stacks.forEach((c, q) => { if (q !== p && live(s, q) && c > 0) othersCanAct = true; });
+    const cap = myMax;
+    const canRaise = othersCanAct && cap > top;
     let minTo = top === 0 ? s.bb : top + s.lastRaise;
-    let maxTo = cap;
+    const maxTo = cap;
     if (canRaise && minTo > maxTo) minTo = maxTo; // chỉ còn tất tay
     return {
       seat: p, toCall, callAmt, canCheck: toCall === 0, canCall: toCall > 0,
-      canRaise, minTo, maxTo, isBet: top === 0, pot: pot(s)
+      canRaise, minTo, maxTo, isBet: top === 0, pot: pot(s), opponents: liveCount(s) - 1
     };
   }
 
   function act(m, action, rng) {
     const s = clone(m);
+    if (!s.inHand) s.inHand = s.stacks.map(() => true);
+    if (!Array.isArray(s.folded)) s.folded = s.stacks.map(() => false);
     const L = legalActions(s);
     if (!L) throw new Error('Không có ai cần đi');
-    const p = L.seat, o = other(p);
+    const p = L.seat;
     const t = action.type;
     if (t === 'fold') {
-      s.folded = p;
+      s.folded[p] = true;
+      s.acted[p] = true;
       s.log.push({ seat: p, text: 'bỏ bài' });
-      return finish(s);
+      s.v = (m.v || 0) + 1;
+      if (liveCount(s) === 1) return finish(s);
+      return progress(s, p);
     }
     if (t === 'check') {
       if (!L.canCheck) throw new Error('Không thể xem bài khi đang có cược');
@@ -231,15 +268,15 @@
       const top = maxBet(s);
       put(s, p, to - s.bets[p]);
       if (to - top >= s.lastRaise) s.lastRaise = to - top;
-      s.acted[p] = true;
-      s.acted[o] = false;
+      // Ai còn đi được thì phải trả lời lần tố này.
+      s.acted = s.acted.map((a, q) => q === p);
       const allIn = s.stacks[p] === 0;
       s.log.push({ seat: p, text: (L.isBet ? 'cược ' : 'tố lên ') + to + (allIn ? ' (tất tay)' : '') });
     } else {
       throw new Error('Nước đi không hợp lệ');
     }
     s.v = (m.v || 0) + 1;
-    return progress(s, o, rng);
+    return progress(s, p);
   }
 
   const STREET_NEXT = { preflop: 'flop', flop: 'turn', turn: 'river' };
@@ -251,60 +288,96 @@
     s.street = STREET_NEXT[s.street];
   }
 
-  function progress(s, next) {
-    if (needsAction(s, next)) { s.toAct = next; return s; }
-    if (needsAction(s, other(next))) { s.toAct = other(next); return s; }
-    // Vòng cược xong.
-    const allIn = s.stacks[0] === 0 || s.stacks[1] === 0;
-    if (allIn) {
+  /* Sau nước đi của ghế from: tìm người đi tiếp, hoặc sang vòng mới. */
+  function progress(s, from) {
+    const next = nextSeat(s, from, p => needsAction(s, p));
+    if (next !== null) { s.toAct = next; return s; }
+    // Vòng cược xong. Không còn quá một người đi được: lật hết bài.
+    const movers = s.stacks.filter((_, p) => canMove(s, p)).length;
+    if (movers <= 1) {
       while (s.board.length < 5) dealStreet(s);
       return finish(s);
     }
     if (s.street === 'river') return finish(s);
     dealStreet(s);
-    s.bets = [0, 0]; s.acted = [false, false]; s.lastRaise = s.bb;
-    const first = other(s.dealer); // sau flop người không cầm cái đi trước
-    s.toAct = first;
+    const n = seats(s);
+    s.bets = Array.from({ length: n }, () => 0);
+    s.acted = Array.from({ length: n }, () => false);
+    s.lastRaise = s.bb;
+    // Sau flop người ngồi sau nhà cái đi trước.
+    s.toAct = nextSeat(s, s.dealer, p => needsAction(s, p));
     return s;
+  }
+
+  /* Chia pot thành pot chính và các pot phụ theo số chip từng người đã bỏ vào. */
+  function buildPots(s) {
+    const n = seats(s);
+    const levels = [...new Set(s.committed.filter(c => c > 0))].sort((a, b) => a - b);
+    const pots = [];
+    let prev = 0;
+    for (const lv of levels) {
+      let amount = 0;
+      for (let p = 0; p < n; p++) amount += Math.max(0, Math.min(s.committed[p], lv) - prev);
+      const eligible = [];
+      for (let p = 0; p < n; p++) if (live(s, p) && s.committed[p] >= lv) eligible.push(p);
+      prev = lv;
+      if (!amount) continue;
+      const last = pots[pots.length - 1];
+      if (last && last.eligible.join() === eligible.join()) last.amount += amount;
+      else if (!eligible.length && last) last.amount += amount;
+      else pots.push({ amount, eligible });
+    }
+    return pots;
   }
 
   function finish(s) {
     s.toAct = null;
+    const n = seats(s);
     const total = pot(s);
-    const won = [0, 0];
-    if (s.folded !== null) {
-      const w = other(s.folded);
-      won[w] = total;
-      s.result = { type: 'fold', winners: [w], won, pot: total };
-    } else {
-      // Trả lại phần cược không ai theo.
-      const m = Math.min(s.committed[0], s.committed[1]);
-      const refund = [s.committed[0] - m, s.committed[1] - m];
-      const contested = 2 * m;
-      const hands = [0, 1].map(p => bestHand(s.hole[p].concat(s.board)));
-      const c = compareScores(hands[0].score, hands[1].score);
-      const winners = c > 0 ? [0] : c < 0 ? [1] : [0, 1];
-      if (winners.length === 1) won[winners[0]] = contested;
+    const won = Array.from({ length: n }, () => 0);
+    const order = [];
+    for (let k = 1; k <= n; k++) order.push((s.dealer + k) % n); // chip lẻ cho người gần nhà cái nhất
+    const showdown = liveCount(s) > 1;
+    const hands = s.hole.map((h, p) => showdown && live(s, p) ? bestHand(h.concat(s.board)) : null);
+    const pots = buildPots(s).map(pt => {
+      let winners;
+      if (pt.eligible.length === 1) winners = pt.eligible.slice();
       else {
-        const half = Math.floor(contested / 2);
-        won[0] = half; won[1] = half;
-        won[other(s.dealer)] += contested - 2 * half; // chip lẻ cho người không cầm cái
+        let best = null;
+        winners = [];
+        for (const p of pt.eligible) {
+          const c = best === null ? 1 : compareScores(hands[p].score, hands[best].score);
+          if (c > 0) { best = p; winners = [p]; } else if (c === 0) winners.push(p);
+        }
       }
-      won[0] += refund[0]; won[1] += refund[1];
-      s.result = { type: 'showdown', winners, won, pot: total, refund,
-        hands: hands.map(h => ({ name: h.name, cards: h.cards, category: h.category })) };
+      const share = Math.floor(pt.amount / winners.length);
+      winners.forEach(w => { won[w] += share; });
+      let odd = pt.amount - share * winners.length;
+      for (const p of order) if (odd > 0 && winners.includes(p)) { won[p] += 1; odd -= 1; }
+      return { amount: pt.amount, eligible: pt.eligible, winners };
+    });
+    // Phần cược không ai theo (pot chỉ một người tham gia) được trả lại.
+    const refund = Array.from({ length: n }, () => 0);
+    pots.forEach(pt => { if (pt.eligible.length === 1) refund[pt.eligible[0]] += pt.amount; });
+    const contested = pots.filter(pt => pt.eligible.length > 1);
+    const winners = [...new Set((contested.length ? contested : pots).flatMap(pt => pt.winners))].sort((a, b) => a - b);
+    if (!showdown) {
+      const w = s.stacks.findIndex((_, p) => live(s, p));
+      s.result = { type: 'fold', winners: [w], won, pot: total, refund, pots };
+    } else {
+      s.result = { type: 'showdown', winners, won, pot: total, refund, pots,
+        hands: hands.map(h => h ? { name: h.name, cards: h.cards, category: h.category } : null) };
     }
-    s.stacks[0] += won[0]; s.stacks[1] += won[1];
-    s.bets = [0, 0];
+    for (let p = 0; p < n; p++) s.stacks[p] += won[p];
+    s.bets = Array.from({ length: n }, () => 0);
     s.street = 'done';
-    if (s.stacks[0] === 0) s.winner = 1;
-    else if (s.stacks[1] === 0) s.winner = 0;
+    s.winner = matchWinner(s);
     return s;
   }
 
   const API = {
     RANKS, SUITS, CATEGORY, RANK_NAME, newDeck, shuffle, eval5, compareScores, bestHand,
-    describeScore, newMatch, topUp, net, TOPUP, startHand, legalActions, act, pot, maxBet, rankValue, defaultRng
+    describeScore, newMatch, topUp, net, TOPUP, startHand, legalActions, act, pot, maxBet, buildPots, nextSeat, rankValue, defaultRng
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.Poker = API;

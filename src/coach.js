@@ -14,24 +14,30 @@
   }
 
   /* Ước tính khả năng thắng trước một tay bài ngẫu nhiên (hoà tính một nửa). */
-  function equity(hole, board, iters, rng) {
+  /* Khả năng thắng trước opps đối thủ bài ngẫu nhiên (hoà chia đều). */
+  function equity(hole, board, iters, rng, opps) {
     iters = iters || 1200;
+    opps = Math.max(1, Math.min(3, opps || 1));
     rng = rng || Math.random;
     const used = new Set(hole.concat(board));
     const rest = P.newDeck().filter(c => !used.has(c));
     let score = 0;
     for (let i = 0; i < iters; i++) {
       // Rút ngẫu nhiên không lặp bằng hoán vị một phần.
-      const need = 2 + (5 - board.length);
+      const need = 2 * opps + (5 - board.length);
       const deck = rest.slice();
       for (let k = 0; k < need; k++) {
         const j = k + Math.floor(rng() * (deck.length - k));
         const t = deck[k]; deck[k] = deck[j]; deck[j] = t;
       }
-      const opp = deck.slice(0, 2);
-      const full = board.concat(deck.slice(2, need));
-      const c = P.compareScores(P.bestHand(hole.concat(full)).score, P.bestHand(opp.concat(full)).score);
-      score += c > 0 ? 1 : c === 0 ? 0.5 : 0;
+      const full = board.concat(deck.slice(2 * opps, need));
+      const mine = P.bestHand(hole.concat(full)).score;
+      let lose = false, ties = 0;
+      for (let o = 0; o < opps && !lose; o++) {
+        const c = P.compareScores(mine, P.bestHand(deck.slice(2 * o, 2 * o + 2).concat(full)).score);
+        if (c < 0) lose = true; else if (c === 0) ties++;
+      }
+      score += lose ? 0 : 1 / (1 + ties);
     }
     return score / iters;
   }
@@ -62,7 +68,8 @@
     const L = P.legalActions(state);
     const hole = state.hole[seat], board = state.board;
     const handText = board.length ? P.bestHand(hole.concat(board)).name : describeHole(hole);
-    const eq = equity(hole, board, opts.iters, opts.rng);
+    const opps = Math.max(1, state.hole.filter((h, p) => p !== seat && h.length && !(Array.isArray(state.folded) ? state.folded[p] : state.folded === p)).length);
+    const eq = equity(hole, board, opts.iters || (opps > 1 ? 600 : 1200), opts.rng, opps);
     const draw = drawOuts(hole, board);
     const out = { handText, equity: eq, draw, action: null, raiseTo: null, reason: '', potOdds: null };
     if (!L || L.seat !== seat) return out;

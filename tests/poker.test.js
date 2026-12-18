@@ -100,13 +100,14 @@ test('tất tay: chia hết 5 lá, trả lại phần dư không ai theo', () =>
   m.stacks = [1000, 300];
   let s = P.startHand(m, seeded(4));
   const L = P.legalActions(s);
-  assert.equal(L.maxTo, 300); // không tố quá số chip đối thủ có thể theo
+  assert.equal(L.maxTo, 1000, 'tố tối đa bằng toàn bộ chip mình có');
   s = P.act(s, { type: 'raise', to: 5000 });
-  assert.deepEqual(s.bets, [300, 20]);
+  assert.deepEqual(s.bets, [1000, 20]);
   s = P.act(s, { type: 'call' });
   assert.equal(s.street, 'done');
   assert.equal(s.board.length, 5);
   assert.equal(s.stacks[0] + s.stacks[1], 1300);
+  assert.equal(s.result.refund[0], 700, 'phần đối thủ không theo nổi được trả lại');
 });
 
 test('mù nhỏ không đủ chip: tự chia bài đến cuối, phần dư của mù lớn được trả lại', () => {
@@ -201,4 +202,88 @@ test('nạp chip: không giới hạn lần nạp, chỉ giữa hai ván, tính 
   // Ván cũ chưa có trường added vẫn nạp được.
   const old = P.newMatch(); delete old.added;
   assert.deepEqual(P.topUp(old, 1).added, [0, 1000]);
+});
+
+test('ba và bốn người: nút cái, mù và thứ tự lượt', () => {
+  const s = P.startHand(P.newMatch({ seats: 4 }), seeded(3));
+  // Nhà cái ghế 0, mù nhỏ ghế 1, mù lớn ghế 2, ghế 3 đi trước.
+  assert.equal(s.dealer, 0);
+  assert.deepEqual(s.bets, [0, 10, 20, 0]);
+  assert.equal(s.toAct, 3);
+  assert.ok(s.hole.every(h => h.length === 2));
+  let t = P.act(s, { type: 'call' });  // ghế 3
+  t = P.act(t, { type: 'fold' });      // ghế 0
+  assert.equal(t.toAct, 1);
+  t = P.act(t, { type: 'call' });      // ghế 1 bù mù nhỏ
+  assert.equal(t.toAct, 2, 'mù lớn còn được quyền đi');
+  t = P.act(t, { type: 'check' });
+  assert.equal(t.street, 'flop');
+  assert.equal(t.toAct, 1, 'sau flop người đầu tiên sau nhà cái đi trước');
+  // Ván sau nút cái sang ghế 1.
+  let d = t; while (d.street !== 'done') d = P.act(d, P.legalActions(d).canCheck ? { type: 'check' } : { type: 'call' });
+  assert.equal(P.startHand(d, seeded(4)).dealer, 1);
+  // Ba người: ghế hết chip bị bỏ qua.
+  const m3 = P.newMatch({ seats: 3 }); m3.stacks = [1000, 0, 1000];
+  const h3 = P.startHand(m3, seeded(5));
+  assert.equal(h3.inHand[1], false);
+  assert.equal(h3.hole[1].length, 0);
+  assert.equal(h3.bets.reduce((a, b) => a + b, 0), 30, 'còn hai người thì chơi như hai người');
+});
+
+test('pot phụ khi nhiều người tất tay với số chip khác nhau', () => {
+  const m = P.newMatch({ seats: 3 }); m.stacks = [100, 300, 1000];
+  let s = P.startHand(m, seeded(11)); // nhà cái ghế 0, mù nhỏ 1, mù lớn 2
+  s.hole = [['As', 'Ad'], ['Ks', 'Kd'], ['7c', '2h']];
+  // Lá được rút từ cuối: đốt, flop 4d 9h 8d, đốt, turn Js, đốt, river 2c.
+  const top = ['2c', 'Qs', 'Js', '5h', '8d', '9h', '4d', '3c'];
+  s.deck = P.newDeck().filter(c => !top.includes(c) && !['As', 'Ad', 'Ks', 'Kd', '7c', '2h'].includes(c)).concat(top);
+  s = P.act(s, { type: 'raise', to: 100 });   // ghế 0 tất tay 100
+  s = P.act(s, { type: 'raise', to: 300 });   // ghế 1 tất tay 300
+  s = P.act(s, { type: 'call' });             // ghế 2 theo 300
+  assert.equal(s.street, 'done');
+  const pots = s.result.pots;
+  assert.deepEqual(pots.map(p => p.amount), [300, 400]);
+  assert.deepEqual(pots[0].eligible, [0, 1, 2]);
+  assert.deepEqual(pots[1].eligible, [1, 2]);
+  assert.deepEqual(s.board, ['4d', '9h', '8d', 'Js', '2c']);
+  assert.deepEqual(s.stacks, [300, 400, 700], 'AA ăn pot chính 300, KK ăn pot phụ 400');
+  assert.deepEqual(s.result.winners, [0, 1]);
+  assert.equal(s.stacks.reduce((a, b) => a + b, 0), 1400);
+});
+
+test('bốn người chơi ngẫu nhiên giữ đúng tổng chip, kể cả pot phụ', () => {
+  const rng = seeded(77);
+  let s = P.newMatch({ seats: 4, stack: 300 });
+  s.stacks = [300, 150, 600, 90];
+  const total = 1140;
+  for (let h = 0; h < 200; h++) {
+    if (s.winner !== null) s = P.topUp(s, (s.winner + 1) % 4, 200);
+    s = P.startHand(s, rng);
+    let guard = 0;
+    while (s.street !== 'done' && guard++ < 80) s = P.act(s, C.botMove(s, s.toAct, rng));
+    assert.equal(s.street, 'done');
+    const added = s.added.reduce((a, b) => a + b, 0);
+    assert.equal(s.stacks.reduce((a, b) => a + b, 0), total + added);
+    assert.ok(s.stacks.every(x => x >= 0));
+    assert.equal(s.result.pots.reduce((a, p) => a + p.amount, 0), s.result.pot);
+  }
+});
+
+test('thắng pot thì số chip vượt 1.000 và giữ nguyên sang ván sau', () => {
+  let s = P.startHand(P.newMatch({ stack: 1000 }), seeded(21));
+  s = P.act(s, { type: 'raise', to: 200 });
+  s = P.act(s, { type: 'fold' });
+  const w = s.result.winners[0];
+  assert.equal(s.stacks[w], 1020);
+  // Thắng tiếp nhiều ván: chip cứ thế tăng, không bị chặn hay đặt lại.
+  for (let h = 0; h < 20; h++) {
+    s = P.startHand(s, seeded(100 + h));
+    const winner = w;
+    while (s.street !== 'done') s = P.act(s, s.toAct === winner ? (P.legalActions(s).canCheck ? { type: 'check' } : { type: 'call' }) : { type: 'fold' });
+    if (s.winner !== null) break;
+  }
+  assert.ok(s.stacks[w] > 1020, 'người thắng có ' + s.stacks[w] + ' chip');
+  const next = P.legalActions(P.startHand(P.topUp(s, 1 - w), seeded(9)));
+  assert.equal(next.maxTo, next.seat === w ? s.stacks[w] : 1000 + s.stacks[1 - w], 'thanh tố tới đúng số chip đang có');
+  assert.equal(s.stacks[0] + s.stacks[1], 2000);
 });

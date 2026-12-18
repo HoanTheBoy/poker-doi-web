@@ -598,7 +598,8 @@ function dealNext() {
   if (app.mode === 'p2p' && p2p.seat === 1) { p2pSend({ t: 'deal' }); return; }
   let g = app.game;
   if (g && app.mode === 'bot' && g.stacks[1] === 0) g = P.topUp(g, 1); // máy hết chip thì tự nạp
-  if (!g || g.winner !== null) g = P.newMatch({ stack: 1000 });
+  if (!g) g = P.newMatch({ stack: 1000 });
+  if (g.winner !== null) return; // một người hết chip: nạp thêm rồi chia tiếp, không đặt lại chip về 1.000
   const next = P.startHand(g);
   if (app.mode === 'local') { app.cover = next.street === 'done' ? null : next.toAct; app.shown = next.toAct === null ? app.shown : next.toAct; }
   commit(next);
@@ -662,7 +663,7 @@ function seatBlock(g, seat, top) {
   const spectator = app.mode === 'online' && mySeatOnline() < 0;
   const reveal = g && (seat === vs && !spectator && (app.mode !== 'local' || app.cover === null) ||
     (g.street === 'done' && g.result && g.result.type === 'showdown'));
-  const winCards = g && g.street === 'done' && g.result && g.result.hands && g.result.winners.includes(seat) ? g.result.hands[seat].cards : [];
+  const winCards = g && g.street === 'done' && g.result && g.result.hands && g.result.winners.includes(seat) && g.result.hands[seat] ? g.result.hands[seat].cards : [];
   const cards = g && g.hole[seat].length
     ? g.hole[seat].map((c, i) => card(reveal ? c : '?', { lg: !top, win: winCards.includes(c), flip: reveal && fresh(g, 'h' + seat + i + c) }))
     : [card(null, { lg: !top }), card(null, { lg: !top })];
@@ -831,7 +832,7 @@ function renderTable() {
   const g = app.game, vs = viewSeat(), n = names();
   seatBlock(g, 1 - vs, true);
   seatBlock(g, vs, false);
-  const winBoard = g && g.street === 'done' && g.result && g.result.hands ? g.result.winners.flatMap(w => g.result.hands[w].cards) : [];
+  const winBoard = g && g.street === 'done' && g.result && g.result.hands ? g.result.winners.flatMap(w => g.result.hands[w] ? g.result.hands[w].cards : []) : [];
   const board = [0, 1, 2, 3, 4].map(i => card(g && g.board[i], { win: g && winBoard.includes(g.board[i]), flip: !!(g && g.board[i]) && fresh(g, 'b' + i + g.board[i]) }));
   $('board').replaceChildren(...board);
   $('pot').textContent = g && g.street !== 'idle' ? 'Pot: ' + P.pot(g).toLocaleString('vi-VN') : '';
@@ -842,13 +843,15 @@ function renderTable() {
   const res = $('result');
   if (g && g.street === 'done' && g.result) {
     const r = g.result, lines = [];
-    if (r.type === 'fold') lines.push(h('p', null, h('b', null, n[g.folded] + ' bỏ bài. ' + n[r.winners[0]] + ' ăn ' + r.pot + ' chip.')));
+    const gain = w => (r.won[w] - (r.refund ? r.refund[w] : 0)).toLocaleString('vi-VN');
+    if (r.type === 'fold') lines.push(h('p', null, h('b', null, 'Mọi người bỏ bài. ' + n[r.winners[0]] + ' ăn ' + gain(r.winners[0]) + ' chip.')));
     else {
-      if (r.winners.length === 2) lines.push(h('p', null, h('b', null, 'Hoà! Chia đôi pot.')));
-      else lines.push(h('p', null, h('b', null, n[r.winners[0]] + ' thắng ' + (r.won[r.winners[0]] - r.refund[r.winners[0]]) + ' chip')));
-      [0, 1].forEach(p => lines.push(h('p', null, n[p] + ': ' + r.hands[p].name)));
+      if (r.winners.length > 1 && (r.pots || []).filter(pt => pt.eligible.length > 1).length <= 1) lines.push(h('p', null, h('b', null, 'Hoà! Chia đều pot.')));
+      else r.winners.forEach(w => lines.push(h('p', null, h('b', null, n[w] + ' thắng ' + gain(w) + ' chip'))));
+      r.hands.forEach((hd, p) => { if (hd) lines.push(h('p', null, n[p] + ': ' + hd.name)); });
     }
-    if (g.winner !== null) lines.push(h('p', null, h('b', null, n[1 - g.winner] + ' hết chip. Nạp thêm để chơi tiếp.')));
+    const broke = g.stacks.map((c, p) => c === 0 ? n[p] : null).filter(Boolean);
+    if (broke.length) lines.push(h('p', null, h('b', null, broke.join(', ') + ' hết chip. Nạp thêm để chơi tiếp.')));
     const ts = topUpSeats();
     if (ts.length) lines.push(h('div', { class: 'btnrow topup' }, ts.map(s =>
       h('button', { class: g.stacks[s] === 0 ? 'primary' : 'ghost', onclick: () => topUp(s) },
@@ -906,7 +909,7 @@ function renderActions(g) {
 function renderHandButtons(g) {
   const canDeal = !g || g.street === 'done';
   const onlineOk = (app.mode !== 'online' || seats().every(Boolean)) && (app.mode !== 'p2p' || p2p.open);
-  G.deal($('hand-buttons'), canDeal && onlineOk ? (!g ? 'Chia bài' : g.winner !== null ? 'Chơi lại từ 1.000 chip' : 'Chia ván tiếp') : null, dealNext);
+  G.deal($('hand-buttons'), canDeal && onlineOk ? (!g ? 'Chia bài' : g.winner === null || (app.mode === 'bot' && g.winner === 0) ? 'Chia ván tiếp' : null) : null, dealNext);
 }
 
 /* Các nước đi đang được phép, giải thích ngắn: nằm trong nút Gợi ý thay vì chữ nhỏ trên từng nút. */

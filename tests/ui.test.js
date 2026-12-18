@@ -130,7 +130,7 @@ test('luyện với máy: máy tự đi, chơi được nhiều ván', async () 
   p.click('Chia bài');
   for (let h = 0; h < 3; h++) {
     await playOut(p, acts => acts.find(b => /Xem bài|Theo/.test(b.textContent)));
-    const next = p.btn('Chia ván tiếp') || p.btn('Chơi lại từ');
+    const next = (p.btn('Chia ván tiếp') || (p.click('Nạp 1.000 chip'), p.btn('Chia ván tiếp')));
     next.click();
     await sleep(1100);
   }
@@ -165,7 +165,7 @@ test('mượt trên điện thoại: chỉ vẽ lại nút kính khi chúng đ�
   p.w.__glassMounts = 0; p.w.__glassRenders = 0;
   for (let h = 0; h < 3; h++) {
     await playOut(p, acts => acts.find(b => /Xem bài|Theo/.test(b.textContent)));
-    const next = p.btn('Chia ván tiếp') || p.btn('Chơi lại từ');
+    const next = (p.btn('Chia ván tiếp') || (p.click('Nạp 1.000 chip'), p.btn('Chia ván tiếp')));
     next.click();
     await sleep(400);
   }
