@@ -130,13 +130,30 @@ test('luyện với máy: máy tự đi, chơi được nhiều ván', async () 
   p.click('Chia bài');
   for (let h = 0; h < 3; h++) {
     await playOut(p, acts => acts.find(b => /Xem bài|Theo/.test(b.textContent)));
-    const next = p.btn('Chia ván tiếp') || p.btn('Chơi trận mới');
+    const next = p.btn('Chia ván tiếp') || p.btn('Chơi lại từ');
     next.click();
     await sleep(1100);
   }
   p.click('Diễn biến ván này');
   await sleep(50);
   assert.ok(p.d.getElementById('log').children.length >= 2);
+  assert.deepEqual(p.errors, []);
+});
+
+test('nạp chip: bấm nạp giữa hai ván, chip tăng, thắng thua thật giữ nguyên', async () => {
+  const p = open(null);
+  await sleep(30);
+  p.click('Luyện ngay');
+  p.click('Chia bài');
+  await playOut(p, acts => acts.find(b => /Xem bài|Theo/.test(b.textContent)));
+  const chips = () => Number(p.d.querySelector('#p-bot .who span').textContent.replace(/\D/g, ''));
+  const before = chips(), net = p.text('net-0');
+  p.click('Nạp 1.000 chip');
+  p.click('Nạp 1.000 chip');
+  assert.equal(chips(), before + 2000);
+  assert.equal(p.text('net-0').split(' ·')[0], net.split(' ·')[0], 'thắng thua thật không đổi khi nạp');
+  assert.match(p.text('net-0'), /nạp 2\.000/);
+  assert.ok(p.btn('Chia ván tiếp'), 'nạp xong vẫn chia ván tiếp được');
   assert.deepEqual(p.errors, []);
 });
 
@@ -148,7 +165,7 @@ test('mượt trên điện thoại: chỉ vẽ lại nút kính khi chúng đ�
   p.w.__glassMounts = 0; p.w.__glassRenders = 0;
   for (let h = 0; h < 3; h++) {
     await playOut(p, acts => acts.find(b => /Xem bài|Theo/.test(b.textContent)));
-    const next = p.btn('Chia ván tiếp') || p.btn('Chơi trận mới');
+    const next = p.btn('Chia ván tiếp') || p.btn('Chơi lại từ');
     next.click();
     await sleep(400);
   }

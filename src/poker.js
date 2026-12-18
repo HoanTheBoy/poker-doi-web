@@ -120,8 +120,28 @@
       stacks: [start, start], startStack: start, dealer: 1,
       street: 'idle', deck: [], hole: [[], []], board: [],
       bets: [0, 0], committed: [0, 0], acted: [false, false],
-      lastRaise: 0, toAct: null, folded: null, result: null, log: [], winner: null
+      lastRaise: 0, toAct: null, folded: null, result: null, log: [], winner: null, added: [0, 0]
     };
+  }
+
+  /* Nạp thêm chip ảo cho một ghế, chỉ giữa hai ván. Không giới hạn số lần.
+     added giữ tổng đã nạp để biết ai đang thắng thật. */
+  const TOPUP = 1000;
+  function topUp(m, seat, amount) {
+    if (seat !== 0 && seat !== 1) throw new Error('Ghế không hợp lệ');
+    if (m.street !== 'idle' && m.street !== 'done') throw new Error('Chỉ nạp chip giữa hai ván');
+    const a = Math.floor(amount || TOPUP);
+    if (!(a > 0) || a > 1e6) throw new Error('Số chip nạp không hợp lệ');
+    const s = clone(m);
+    s.added = s.added ? s.added.slice() : [0, 0];
+    s.stacks[seat] += a; s.added[seat] += a;
+    s.v = (s.v || 0) + 1;
+    if (s.stacks[0] > 0 && s.stacks[1] > 0) s.winner = null;
+    return s;
+  }
+  /* Thắng thua thật của một ghế: chip đang có và đang cược, trừ chip ban đầu và chip đã nạp. */
+  function net(m, seat) {
+    return m.stacks[seat] + (m.street === 'done' ? 0 : m.committed[seat]) - m.startStack - ((m.added || [0, 0])[seat]);
   }
 
   const clone = o => JSON.parse(JSON.stringify(o));
@@ -284,7 +304,7 @@
 
   const API = {
     RANKS, SUITS, CATEGORY, RANK_NAME, newDeck, shuffle, eval5, compareScores, bestHand,
-    describeScore, newMatch, startHand, legalActions, act, pot, maxBet, rankValue, defaultRng
+    describeScore, newMatch, topUp, net, TOPUP, startHand, legalActions, act, pot, maxBet, rankValue, defaultRng
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.Poker = API;

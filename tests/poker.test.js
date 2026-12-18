@@ -181,3 +181,24 @@ test('đếm lá chờ thùng', () => {
   assert.equal(d.kind, 'thùng');
   assert.equal(d.outs, 9);
 });
+
+test('nạp chip: không giới hạn lần nạp, chỉ giữa hai ván, tính đúng thắng thua thật', () => {
+  let m = P.newMatch({ stack: 1000 });
+  m = P.topUp(m, 0); m = P.topUp(m, 0); m = P.topUp(m, 0);
+  assert.equal(m.stacks[0], 4000);
+  assert.deepEqual(m.added, [3000, 0]);
+  assert.equal(P.net(m, 0), 0, 'nạp thêm không tính là thắng');
+  const h = P.startHand(m);
+  assert.throws(() => P.topUp(h, 0), /giữa hai ván/);
+  // Hết chip: nạp rồi chơi tiếp được, không còn "thắng cả trận".
+  const broke = { ...P.newMatch(), street: 'done', stacks: [0, 2000], winner: 1 };
+  const again = P.topUp(broke, 0);
+  assert.equal(again.winner, null);
+  assert.equal(again.stacks[0], 1000);
+  assert.equal(P.net(again, 0), -1000);
+  assert.equal(P.net(again, 1), 1000);
+  assert.doesNotThrow(() => P.startHand(again));
+  // Ván cũ chưa có trường added vẫn nạp được.
+  const old = P.newMatch(); delete old.added;
+  assert.deepEqual(P.topUp(old, 1).added, [0, 1000]);
+});
