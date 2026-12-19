@@ -458,7 +458,7 @@ const p2p = { seat: -1, ch: null, open: false, pending: false, names: ['', '', '
 const inClaude = !!window.claude;
 const canP2P = !inClaude && !!window.RTCPeerConnection && !!window.Link;
 
-function myName() { return ($('p2p-name').value.trim() || '').slice(0, 16); }
+function myName() { return cleanName($('p2p-name').value); }
 function chSend(ch, m) { try { if (ch && ch.readyState === 'open') ch.send(JSON.stringify(m)); } catch (e) {} }
 /* Khách gửi cho chủ bàn; chủ bàn gửi cho mọi người. */
 function p2pSend(m) {
@@ -521,15 +521,19 @@ function attachGuest(ch) {
   if (ch.readyState === 'open') opened(); else ch.onopen = opened;
 }
 
+/* Tên người chơi: chỉ giữ chữ, bỏ ký tự điều khiển và ký tự đảo chiều chữ. */
+function cleanName(x) { return String(x == null ? '' : x).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 16); }
 function onHost(m) {
+  if (!m || typeof m !== 'object') return;
   if (m.t === 'emote' && EMOTES.includes(m.e) && m.seat >= 0 && m.seat < 4) { bubble(m.seat, m.e, true); return; }
   if (m.t === 'state') {
+    if (m.g != null && (typeof m.g !== 'object' || Array.isArray(m.g))) return;
     const before = app.game;
     if (m.you >= 1 && m.you <= 3) p2p.seat = m.you;
     if (m.size >= 2 && m.size <= 4) p2p.size = m.size;
     app.game = m.g;
     p2p.pending = false;
-    if (Array.isArray(m.names)) p2p.names = m.names.slice(0, 4).map(x => String(x || '').slice(0, 16));
+    if (Array.isArray(m.names)) p2p.names = m.names.slice(0, 4).map(x => cleanName(typeof x === 'string' ? x : ''));
     if (m.g && m.g.toAct === p2p.seat && (!before || before.toAct !== p2p.seat || before.v !== m.g.v)) buzz();
     app.raising = false;
     render();
@@ -537,10 +541,11 @@ function onHost(m) {
 }
 /* Chủ bàn giữ ván thật, kiểm tra từng nước đi của khách. */
 function onPeer(m, from) {
-  if (m.t === 'hello' && typeof m.name === 'string') { p2p.names[from] = m.name.slice(0, 16) || ('Khách ' + from); p2pSync(); render(); return; }
+  if (!m || typeof m !== 'object') return;
+  if (m.t === 'hello' && typeof m.name === 'string') { p2p.names[from] = cleanName(m.name) || ('Khách ' + from); p2pSync(); render(); return; }
   if (m.t === 'emote' && EMOTES.includes(m.e)) { bubble(from, m.e, true); p2pSend({ t: 'emote', e: m.e, seat: from }); return; }
   const g = app.game;
-  if (m.t === 'act' && g && g.toAct === from && m.a && typeof m.a.type === 'string') {
+  if (m.t === 'act' && g && g.toAct === from && m.a && typeof m.a === 'object' && ['fold', 'check', 'call', 'raise'].includes(m.a.type)) {
     try { commit(P.act(g, { type: m.a.type, to: m.a.to })); } catch (e) { p2pSync(); }
   } else if (m.t === 'deal' && (!g || g.street === 'done')) dealNext();
   else if (m.t === 'reset') { app.game = null; render(); p2pSync(); }
