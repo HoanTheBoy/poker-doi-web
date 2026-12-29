@@ -1,68 +1,54 @@
-# Poker Đôi
+# K·Ace
 
-Bàn poker Texas Hold'em cho 2 đến 4 người, chơi bằng chip ảo (không có tiền thật, không cá cược). Giao diện tiếng Việt, làm cho điện thoại.
+Bàn poker Texas Hold'em cho 2–9 người, chơi bằng chip ảo ngay trên trình duyệt. Không có tiền thật, không cần tài khoản, không cần cài đặt.
 
-Chơi ngay: https://hoantheboy.github.io/poker-doi-web/
+**Chơi ngay:** https://hoantheboy.github.io/poker-doi-web/
 
-## Chơi trên nhiều điện thoại, tối đa 4 người (không cần tài khoản)
+## Ba cách chơi
 
-1. Người thứ nhất mở trang, nhập tên, bấm **Tạo bàn mới**, rồi bấm **Gửi link mời** để gửi link qua Zalo, Messenger…
-2. Người thứ hai mở link đó. Trang tự tạo **mã trả lời**, bấm **Gửi mã trả lời** để gửi lại.
-3. Người thứ nhất dán mã trả lời vào ô và bấm **Kết nối**. Hai máy vào bàn, bấm **Chia bài** là chơi.
-4. Muốn thêm người: chủ bàn về sảnh, bấm **Mời thêm người** và làm lại bước 1 đến 3 với người mới (tối đa 4 người). Người mới vào từ ván sau, người cũ giữ nguyên chip.
+| Cách chơi | Khi nào dùng | Cách vào |
+| --- | --- | --- |
+| Phòng với bạn bè | Mỗi người một máy, 2–9 người | **Tạo phòng mời bạn**, rồi gửi mã 6 ký tự, link hoặc mã QR |
+| Luyện với bot | Tập một mình, 1–8 bot với 3 phong cách | **Luyện với bot** ở Sảnh chơi |
+| Chung một máy | Chỉ có một điện thoại | **Chung một máy**, bài được che giữa mỗi lượt |
 
-Mỗi máy khách nối thẳng với máy chủ bàn bằng WebRTC, không qua máy chủ nào của trang. Chỉ có máy STUN công cộng của Google (`stun.l.google.com`) được hỏi để mỗi máy biết địa chỉ mạng của mình; nó thấy địa chỉ IP, không thấy ván bài.
+Lỡ tải lại trang hoặc đóng tab, mở lại là về đúng ghế cũ với đúng số chip.
 
-- Máy người tạo bàn giữ ván thật và chỉ gửi cho mỗi người những gì họ được thấy: không có bộ bài, bài của người khác úp cho tới khi lật bài.
-- Cùng một mạng Wi-Fi thì nối được chắc chắn nhất. Qua 4G, một số nhà mạng chặn kiểu nối thẳng này nên có lúc không nối được.
-- Nếu link mời mở trong trình duyệt của ứng dụng chat không chạy, hãy mở bằng Safari hoặc Chrome.
-- Mất kết nối thì người tạo bàn bấm **Tạo bàn mới** lần nữa: ván đang chơi được giữ nguyên.
+## Mời bạn vào phòng
 
-## Các cách chơi khác
+1. Chủ bàn bấm **Tạo phòng mời bạn** rồi gửi link qua Zalo, Messenger, hoặc đưa mã QR cho người ngồi cạnh.
+2. Bạn bè mở link, đặt tên và vào ghế. Ai đến giữa ván thì ngồi xem, ván sau vào chơi.
+3. Đủ người thì chủ bàn bấm **Bắt đầu với … người**. Thiếu người thì **Thêm bot**.
 
-- **Chung một máy**: chuyền điện thoại cho nhau, bài tự úp lại mỗi khi đổi lượt.
-- **Luyện với máy**: tập một mình, máy đi theo gợi ý và thỉnh thoảng tố bất ngờ.
-- **Trong Claude**: nếu trang được mở như một trang Claude, có thêm bàn chung lưu trong Claude (người thứ hai cần tài khoản Claude và quyền Editor).
+Máy của chủ bàn giữ bộ bài và làm trọng tài: mỗi máy khác chỉ nhận phần người đó được thấy, bài úp của người khác không bao giờ được gửi đi. Vì vậy máy chủ bàn cần mở trang suốt buổi chơi, và nên là máy của người cả nhóm tin tưởng.
 
-## Cảm giác chơi cùng nhau
+### Nếu có máy không vào được
 
-Đồng hồ 30 giây cho mỗi lượt (hết giờ thì tự xem bài, không được thì tự bỏ bài), avatar có vòng đếm giờ, chip trượt vào pot và về tay người thắng, lá bài lật có hiệu ứng, bong bóng báo nước đi và biểu cảm nhanh gửi cho nhau.
+Các máy nối thẳng với nhau, nên một số mạng 4G hoặc mạng công ty sẽ chặn. Thử lần lượt:
 
-## Hỗ trợ người mới
+1. Dùng chung một mạng Wi-Fi.
+2. **Cài đặt → Máy chủ STUN/TURN riêng**: khai máy chủ TURN của bạn.
+3. **Cài đặt → Phòng ổn định qua Firebase**: tạo dự án miễn phí, dán bộ quy tắc và `firebaseConfig` theo hướng dẫn ngay trên trang. Nội dung ván được mã hóa trước khi gửi lên.
 
-- Bấm nút **Gợi ý** dưới bàn để mở phần gợi ý, bấm **Đóng** để cất đi. Trong đó có công tắc bật/tắt viền vàng cho nút nên đi.
-- Đọc tay bài hiện tại (ví dụ "Hai đôi (thú) K và 8") và ước tính khả năng thắng bằng cách chia thử ngẫu nhiên.
-- Khi bị cược: tính tỉ lệ pot và gợi ý Bỏ / Xem / Theo / Tố, nút được gợi ý có viền vàng.
-- Đếm lá chờ sảnh, thùng và mẹo nhân 2/4.
-- Tab "Học luật": 6 bước luật chơi, thứ tự 9 nhóm tay bài có ví dụ, giải thích các nước đi.
+## Dữ liệu của bạn
 
-## Luật đã cài
+- Tên, cài đặt, sổ buổi chơi và lịch sử ván chỉ nằm trong `localStorage` của máy đang dùng.
+- **Cài đặt & Dữ liệu** có nút **Xuất JSON** và **Nhập JSON** (gộp hoặc ghi đè) để sao lưu hay chuyển máy.
+- `firebaseConfig`, nếu có, cũng chỉ lưu trên máy và đi kèm trong link mời. Trong mã nguồn không có khóa nào.
+- Dữ liệu của bản Poker Đôi trên cùng địa chỉ được tự chuyển sang khi mở trang lần đầu.
 
-Heads-up No-Limit Hold'em: mỗi người 1.000 chip, mù 10/20. Nhà cái đặt mù nhỏ và đi trước ở vòng đầu, đi sau ở các vòng sau. Tố tối thiểu bằng mức tăng trước đó. Tất tay thì chia hết bài, phần cược không ai theo được trả lại. Hoà thì chia đôi pot.
+Trang chỉ gọi ra ngoài tới: PeerJS Cloud (giúp các máy tìm thấy nhau), máy chủ STUN của Google và Cloudflare, TURN mặc định của PeerJS, jsDelivr hoặc unpkg (thư viện), Google Fonts, và Firebase của bạn nếu bạn bật. Không có mã theo dõi.
 
-## Cấu trúc
+## Sửa trang
 
-- `index.html`: giao diện.
-- `glass/`: các nút kính (glass.js, glass.css) đã đóng gói sẵn, trang chỉ cần nạp hai tệp này.
-- `ui/`: mã nguồn các nút kính, dùng bộ [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass) (MIT, giấy phép trong `ui/LICENSE-liquid-glass`) với React 19 và Tailwind CSS v4.
-- `src/poker.js`: luật chơi, chấm tay bài, chia pot.
-- `src/coach.js`: gợi ý cho người mới và nước đi của máy.
-- `src/link.js`: nối thẳng hai máy bằng mã mời và mã trả lời.
-- `tests/`: kiểm tra luật và chạy thử giao diện bằng jsdom, gồm một ván nối thẳng hai máy qua WebRTC thật (node-datachannel).
+Toàn bộ trang nằm trong một tệp `index.html` (HTML, CSS, JavaScript thuần), không có bước build: sửa, lưu, đẩy lên `main` là GitHub Pages tự cập nhật.
 
-## Chạy thử
+- Màu và cỡ chữ: các biến `--kace-*` ở đầu phần `<style>`.
+- Đổi cấu trúc dữ liệu: tăng `APP.schema` và thêm bước nâng cấp trong `StorageManager.migrate`.
+- Kiểm tra nhanh luật chơi: gõ `runEngineSelfTests()` trong Console, hoặc bấm 5 lần vào số phiên bản ở Cài đặt.
 
-```
-npm install
-npm test
-```
+Thư viện dùng tới: [Tailwind CSS](https://tailwindcss.com), [PeerJS](https://peerjs.com), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), [Firebase JS SDK](https://github.com/firebase/firebase-js-sdk). Phông chữ: Space Grotesk và Be Vietnam Pro.
 
-Đóng gói lại các nút kính sau khi sửa `ui/src/main.tsx`:
+## Bản cũ
 
-```
-cd ui
-npm install
-npm run build
-```
-
-Giấy phép MIT.
+Bản Poker Đôi (2–4 người) nằm ở commit [`e1de328`](https://github.com/HoanTheBoy/poker-doi-web/tree/e1de328). Các thư mục `glass/`, `src/`, `tests/`, `ui/` cùng `package.json`, `package-lock.json` thuộc bản đó, trang mới không dùng tới.
