@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "K·Ace",
+  "short_name": "K·Ace",
+  "description": "Bàn poker Texas Hold'em cho 2–9 người, chơi bằng chip ảo với bạn bè hoặc với bot.",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0B0E11",
+  "theme_color": "#0B0E11",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
